@@ -1,7 +1,10 @@
 # Development Status — TrystSol
 
 **Last updated:** 2026-11-28
-**Current phase:** Phase 0-5 MVP complete on Devnet. Awaiting a human pilot/business decision; Phase 6 remains blocked by Gate S.
+**Current phase:** Phase 0-5 MVP complete on Devnet, with product decisions D1-D5
+recorded. A full specification assessment is recorded in
+`docs/IMPLEMENTATION_ASSESSMENT.md`; Gate S has been investigated and is **not
+satisfied** (`docs/GATE_S_REPORT.md`). Phase 6 remains blocked.
 **Environment:** Ubuntu 26.04 (native Linux). The Docker Compose stack is the
 standard and is currently running (API 8000, web 3000, Postgres 5432, Redis 6379).
 The userspace PostgreSQL/Redis fallback remains on 5433/6380 (ADR-0006).
@@ -26,6 +29,13 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - **Phase 5 — Hardening.** httpOnly refresh sessions, memory-only access tokens,
   general throttles, URI validation, security headers, noindex/staging stance, admin
   dispute UI, runbook and final Devnet demonstration. See `docs/PHASE5_REPORT.md`.
+- **Phase 5.1 — Assessment.** Full conformance review against the master
+  specification in `docs/IMPLEMENTATION_ASSESSMENT.md`, and the Gate S launch/Swap
+  investigation in `docs/GATE_S_REPORT.md`. No code changes.
+- **Phase 5.2 — Trust hardening.** Append-only reviewer conflict declarations (a
+  verdict now requires a declaration and is blocked by a declared conflict), an
+  expanded evidence-type taxonomy, the CI Redis fix and full-suite CI. **65 backend
+  tests.**
 
 ## Implemented features
 
@@ -38,6 +48,9 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   at milestone creation; submission accepts evidence only.
 - Review rules: `1 <= R <= N`, no reassignment after a verdict, `expire_round` for
   stuck rounds, `deactivate_reviewer`, `R >= 2` for published verdicts.
+- Append-only `ReviewerConflictDeclaration` per reviewer and round; a verdict
+  cannot be prepared until the reviewer declares, and a declared conflict blocks
+  the verdict. The declaration is linked to the published Review.
 - Custom UUID Django user, wallets, founder profile, reviewer registry.
 - Project draft → submitted → admin approve/reject; admin-gated on-chain
   registration.
@@ -58,6 +71,8 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - General API throttles, http(s)-only evidence/criteria URIs, security headers,
   `noindex`/`robots.txt` disallow and a Devnet staging banner.
 - Admin dispute list and resolution UI.
+- Basic declared-wallet treasury view (D3 B): SOL balance and recent transactions with
+  chain, source, fetch time and caveats. No custody or valuation.
 - Full Compose stack: API (Gunicorn), worker, beat, web, indexer, Postgres, Redis,
   one-shot migrations/collectstatic.
 - Celery tasks: RPC health, chain-state reconciliation, expired-intent pruning;
@@ -69,7 +84,10 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   recovery.
 - Off-chain roadmaps with ordered delivery tracks and milestone grouping.
 - Multi-item evidence (`repo`, `document`, `url`, `file`) with SHA-256, content type
-  and size; first item anchored on-chain.
+  and size; first item anchored on-chain. Each item also carries a semantic
+  `evidence_type` (15 values: GitHub commit/PR/release/Actions, Solana transaction or
+  program ID, deployment URL, API endpoint, documentation, PDF, image, video, audit,
+  other) with a backward-compatible default from `kind`.
 - Reviewer comments published with verdicts.
 - Public completion percentage (verified published milestones only) with a visible
   basis and no composite score.
@@ -85,15 +103,17 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - Builder Passport derived only from verified milestones with R>=2; no score.
 
 ### Launch Engine
-Not started (Phase 6, blocked by Gate S).
+Not started (Phase 6). The Gate S investigation is complete and **not satisfied**;
+see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 
 ## Outstanding tasks
 
-1. Human pilot/business decision; Phase 6 is blocked by Gate S.
+1. Human pilot/business decision; Phase 6 is blocked by Gate S. D1-D5 are recorded in
+   `docs/DECISIONS.md`; the Gate S findings are in `docs/GATE_S_REPORT.md`.
 2. Decide whether to keep the Helius free tier or upgrade before a pilot.
 3. Manual Phantom wallet test and completed `docs/WALLET_MATRIX.md`.
-4. Run the CI workflow on GitHub and confirm green (added locally; not executed
-   remotely from this machine).
+4. Confirm the CI workflow is green on GitHub. CI now runs the **full** backend
+   suite; the Redis port mismatch was fixed on 2026-11-28 (see known bugs).
 5. Choose the production/PaaS target and verify the production settings guard there.
 6. Expose the Phase 2 governance/metadata/status instructions in the API/UI.
 7. Configure `JUPITER_API_KEY`, `GITHUB_TOKEN` and a private Mainnet RPC for
@@ -101,9 +121,20 @@ Not started (Phase 6, blocked by Gate S).
 8. Evidence binary upload pipeline, malware scanning and a live GitHub proof test.
 9. Security review before any public pilot; Mainnet/audit/multisig are out of scope
    until explicitly approved.
+10. Close Gate S: obtain written Jupiter confirmation on Devnet/Testnet support,
+    API-key/Beta terms and third-party integrator terms.
 
 ## Known bugs / limitations
 
+- **CI has not yet been observed on GitHub.** Two failures from the first remote run
+  are fixed locally: tests derive the Redis URL from `TEST_REDIS_URL`/`REDIS_URL` on
+  database 15 (CI now runs the full backend suite), and the indexer `tsconfig.json`
+  no longer compiles `tests/` under `rootDir: src`. Local host and Compose runs pass
+  65/65; indexer build and 5 tests pass.
+- **Host test runs need the configured services.** With the repository `.env`, host
+  tests expect PostgreSQL/Redis on 5433/6380; start `./scripts/dev-services.sh
+  start`, or pass Compose URLs (`DATABASE_URL=…:5432`,
+  `TEST_REDIS_URL=…:6379/15`). CI uses 6379.
 - **No browser test of the UI.** The production build and API payload were verified;
   the browser tool was unavailable. Phantom test is pending.
 - **Access token in memory.** An XSS can use it while the tab is open; the refresh
@@ -112,6 +143,8 @@ Not started (Phase 6, blocked by Gate S).
   scan and separate-origin downloads remain future work.
 - **GitHub live proof** still needs a real committed `.trystsol/proof.json`.
 - **Mainnet RPC** falls back to the public endpoint; configure a private endpoint.
+- **Treasury ownership** is declared, not proven; only SOL and recent signatures are
+  shown, with no valuation or custody.
 - **Evidence/criteria/website links** are http(s)-validated; legacy unsafe links are
   suppressed in public payloads.
 - **GitHub proof was tested with mocked GitHub content**, not a live repository
@@ -120,9 +153,10 @@ Not started (Phase 6, blocked by Gate S).
   for production.
 - **Jupiter/GitHub keys** are optional; keyless/free limits apply.
 - **No streaming, alerts, rankings or discovery feeds.**
-- **CI workflow added but not yet run on GitHub.** npm highs are resolved via the
-  `toml` override; 15 web and 4 indexer moderate advisories remain via web3.js v1 /
-  Wallet Adapter. Rust has two dev-only advisories allowlisted in ADR-0011.
+- **CI workflow added but not yet observed on GitHub.** It now runs the full
+  backend suite. npm highs are resolved via the `toml` override; 15 web and 4
+  indexer moderate advisories remain via web3.js v1 / Wallet Adapter. Rust has two
+  dev-only advisories allowlisted in ADR-0011.
 - **Helius free tier** is used for server-side reads; upgrade or tune polling before
   a bursty pilot.
 - **Admin/deploy key is a single local keypair**, not a multisig. Devnet only.
@@ -137,11 +171,17 @@ Not started (Phase 6, blocked by Gate S).
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-28 | `cd apps/api && .venv/bin/python manage.py test apps.integrations apps.accounts apps.chain` | **47 passed** |
+| 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **65 passed** (CI-equivalent) |
+| 2026-11-28 | `docker compose exec api python manage.py test` | **65 passed** |
+| 2026-11-28 | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
+| 2026-11-28 | `cd apps/web && npm run build` | passed (TypeScript + 6 routes) |
+| 2026-11-28 | `docker compose run --rm migrate` | `evidence.0002`, `reviews.0003` applied |
+| 2026-11-28 | `docker compose ps` + `/api/health/` + web `/` | all services up; DB/Redis true; web 200 |
 | 2026-11-28 | `cd programs/project_registry && anchor build && cargo test` | **19 passed** |
 | 2026-11-28 | `./scripts/deploy-devnet.sh` | Devnet upgrade succeeded; IDL 17 instructions verified; tx `4tNt5toQVbgoaEBuyea5jvzhCBYd5PQFtGmKjKdSWupxWDZbxF1NRrXhz1qeaLYXzXA3dLLC15P6sdjeCsJSHk6k` |
 | 2026-11-28 | `cd apps/indexer && npm run e2e:devnet` | passed after hardening; project `orbit-tools-devnet-e2e-10`, two reviewers, sig `3CBgsTBuX2WCAVQtBfRabs1HMwzM4t4m94oG3MteHjjVbzUeCYBTMjkCjShaiLPqyduPVi95RXTzGqnooVoAgq4v` |
 | 2026-11-28 | `GET /api/decision/projects/orbit-tools-devnet-e2e-10/` with JUP mint | Jupiter + Mainnet RPC facts returned with source/time/caveat |
+| 2026-11-28 | `GET /api/treasury/orbit-tools-devnet-e2e-10/` | linked Devnet wallet, 0.228 SOL, 10 recent transactions, source/time/caveats |
 | 2026-11-25 | `cd apps/indexer && npm test` | **5 passed** |
 | 2026-11-25 | `cd apps/indexer && npm run build` | passed |
 | 2026-11-25 | `cd apps/web && npm run build` | passed (Next 16.4.6) |
@@ -186,14 +226,30 @@ Not started (Phase 6, blocked by Gate S).
   Builder Passport.
 - [ADR-0016](docs/adr/0016-session-hardening.md) — httpOnly refresh sessions and
   memory-only access tokens.
+- [ADR-0017](docs/adr/0017-product-decisions.md) — D1-D5 product decisions.
+
+## Assessment documents
+
+- `docs/IMPLEMENTATION_ASSESSMENT.md` — specification conformance, gaps, security
+  findings and the recommended next three tasks.
+- `docs/GATE_S_REPORT.md` — Jupiter Studio and Swap investigation. Gate S is **not
+  satisfied**.
 
 ## Open questions for the human
 
-See `docs/PHASE0_REPORT.md` §Open items. Blocking Phase 1: approval to start,
-confirmation of ADR-0007, and the target environment for CI/deployment.
+See `docs/IMPLEMENTATION_ASSESSMENT.md` §5 and `docs/GATE_S_REPORT.md` §9-§10.
+
+1. Confirm that milestone deliverables and required evidence types belong inside the
+   admin-published, versioned criteria template (ADR-0007-compatible).
+2. Decide whether `request clarification` is an off-chain semantic or requires a
+   program change and ADR amendment.
+3. Confirm the project status model (`application_status` plus `lifecycle_status`,
+   and whether `under_review` is used).
+4. Obtain written Jupiter answers on Devnet/Testnet support and third-party
+   integrator terms before any launch work.
 
 ## Notes
 
-- Documentation is current as of 2026-11-25.
+- Documentation is current as of 2026-11-28.
 - No Mainnet deployment, no audit, no real-money flow, no Launch Engine, no Studio
   call.

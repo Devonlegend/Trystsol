@@ -73,6 +73,8 @@ domain. It enables HSTS and secure cookies. See `docs/SECURITY.md`.
 - `/projects/<slug>` shows reviewed claims plus automated facts.
 - `/tokens/<mint>` shows automated Jupiter and Mainnet mint facts only.
 - `/builders/<user-id>` shows the Builder Passport (verified milestones only, no score).
+- A project page may also show a declared treasury wallet: SOL balance and recent
+  transactions with source/time/caveats. It is read-only and not ownership-proven.
 
 Configure `JUPITER_API_KEY`, `GITHUB_TOKEN` and `MAINNET_RPC_URL` for production
 limits and reliability. Keys are server-side only.

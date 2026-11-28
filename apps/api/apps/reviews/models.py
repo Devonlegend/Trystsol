@@ -99,6 +99,58 @@ class ReviewDecision(models.TextChoices):
     REJECT = "reject", "Reject"
 
 
+class ReviewerConflictDeclaration(UUIDTimeStampedModel):
+    """Append-only conflict-of-interest declaration for one reviewer and round.
+
+    A verdict requires a declaration for the current round. A reviewer who
+    declares a conflict cannot submit a verdict for that round. Declarations are
+    never updated or deleted.
+    """
+
+    milestone = models.ForeignKey(
+        "milestones.Milestone", on_delete=models.PROTECT, related_name="conflict_declarations"
+    )
+    reviewer = models.ForeignKey(
+        "Reviewer", on_delete=models.PROTECT, related_name="conflict_declarations"
+    )
+    round = models.PositiveIntegerField()
+    has_conflict = models.BooleanField()
+    details = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "reviews_conflict_declaration"
+        indexes = [
+            models.Index(fields=["milestone", "round"]),
+            models.Index(fields=["reviewer"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["milestone", "reviewer", "round"],
+                name="conflict_declaration_one_per_reviewer_round",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(round__gte=1),
+                name="conflict_declaration_round_positive",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError(
+                "Conflict declarations are append-only and cannot be modified."
+            )
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(
+            "Conflict declarations are append-only and cannot be deleted."
+        )
+
+    def __str__(self) -> str:
+        state = "conflict" if self.has_conflict else "no-conflict"
+        return f"{self.milestone_id}:r{self.round}:{self.reviewer_id}:{state}"
+
+
 class Review(UUIDTimeStampedModel):
     """Append-only review record. No update or delete path exists."""
 
@@ -110,6 +162,13 @@ class Review(UUIDTimeStampedModel):
     )
     round = models.PositiveIntegerField()
     reviewer = models.ForeignKey(Reviewer, on_delete=models.PROTECT, related_name="reviews")
+    conflict_declaration = models.ForeignKey(
+        ReviewerConflictDeclaration,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reviews",
+    )
     decision = models.CharField(max_length=8, choices=ReviewDecision.choices)
     comment = models.TextField(blank=True)
     criteria_hash = models.BinaryField(max_length=32)
@@ -145,6 +204,16 @@ class Review(UUIDTimeStampedModel):
             raise ValidationError("Review submission does not belong to the milestone.")
         if self.submission.round != self.round:
             raise ValidationError("Review round does not match the submission round.")
+        if self.conflict_declaration_id:
+            declaration = self.conflict_declaration
+            if (
+                declaration.milestone_id != self.milestone_id
+                or declaration.reviewer_id != self.reviewer_id
+                or declaration.round != self.round
+            ):
+                raise ValidationError("Conflict declaration does not match the review.")
+            if declaration.has_conflict:
+                raise ValidationError("A reviewer with a declared conflict cannot issue a verdict.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

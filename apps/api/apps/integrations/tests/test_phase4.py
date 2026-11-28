@@ -123,6 +123,7 @@ class MintFactsTests(IntegrationTestCase):
         self.assertIsNone(facts["mint_authority"])
 
 
+@override_settings(**TEST_SETTINGS)
 class GitHubClientTests(TestCase):
     def test_rejects_non_github_and_arbitrary_hosts(self):
         for value in ("https://evil.example/owner/repo", "https://github.com/only-one"):

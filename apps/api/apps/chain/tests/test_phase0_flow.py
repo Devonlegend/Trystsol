@@ -9,13 +9,14 @@ from solders.keypair import Keypair
 
 from apps.accounts.models import User, UserRole, Wallet
 from apps.chain.models import ProcessedSignature
+from apps.common.support import test_redis_url
 from apps.milestones.models import Milestone, MilestoneStatus, VerificationCriteria
 from apps.projects.models import ApplicationStatus, Project
 from apps.reviews.models import Review, Reviewer
 
 TEST_SETTINGS = dict(
     CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
-    REDIS_URL="redis://127.0.0.1:6380/15",
+    REDIS_URL=test_redis_url(),
     SIWS_DOMAIN="localhost:3000",
     SIWS_URI="http://localhost:3000",
     SIWS_CHAIN_ID="devnet",
@@ -265,6 +266,27 @@ class Phase0FlowTests(TestCase):
         self.assertEqual(bytes(submission.criteria_hash).hex(), CRITERIA_HASH)
         self.assertEqual(submission.criteria_uri, CRITERIA_URI)
 
+        # A verdict is refused until the reviewer declares any conflict.
+        undeclared = self.client_for(self.reviewer).post(
+            f"/api/milestones/{milestone_id}/review/",
+            {"decision": "verify", "comment": "Trying before declaring."},
+            format="json",
+        )
+        self.assertEqual(undeclared.status_code, 400)
+        self.assertEqual(
+            undeclared.json()["error"]["code"], "conflict_declaration_required"
+        )
+        for reviewer_client in (
+            self.client_for(self.reviewer),
+            self.client_for(self.reviewer_two),
+        ):
+            declared = reviewer_client.post(
+                f"/api/milestones/{milestone_id}/conflict-declaration/",
+                {"has_conflict": False},
+                format="json",
+            )
+            self.assertEqual(declared.status_code, 201, declared.content)
+
         first_verdict = self.client_for(self.reviewer).post(
             f"/api/milestones/{milestone_id}/review/",
             {"decision": "verify", "comment": "Evidence and repo control confirmed."},
@@ -298,6 +320,12 @@ class Phase0FlowTests(TestCase):
         milestone.refresh_from_db()
         self.assertEqual(milestone.status, MilestoneStatus.VERIFIED)
         self.assertEqual(Review.objects.filter(milestone=milestone, round=1).count(), 2)
+        self.assertEqual(
+            Review.objects.filter(
+                milestone=milestone, round=1, conflict_declaration__isnull=False
+            ).count(),
+            2,
+        )
 
         public = APIClient().get(f"/api/projects/{Project.objects.get(pk=project['id']).slug}/")
         self.assertEqual(public.status_code, 200, public.content)
@@ -306,6 +334,13 @@ class Phase0FlowTests(TestCase):
         self.assertEqual(milestone_payload["status"], MilestoneStatus.VERIFIED)
         self.assertEqual(milestone_payload["criteria"]["hash"], CRITERIA_HASH)
         self.assertEqual(len(milestone_payload["reviews"]), 2)
+        for review in milestone_payload["reviews"]:
+            self.assertIsNotNone(review["conflict_declaration"])
+            self.assertFalse(review["conflict_declaration"]["has_conflict"])
+        self.assertEqual(
+            milestone_payload["submissions"][0]["evidence"][0]["evidence_type"],
+            "github_repository",
+        )
         self.assertEqual(payload["progress"]["verified"], 1)
         self.assertEqual(payload["progress"]["total"], 1)
         self.assertEqual(payload["progress"]["percentage"], 100)

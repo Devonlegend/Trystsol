@@ -228,6 +228,7 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
         .prefetch_related(
             "submissions__evidence",
             "reviews__reviewer",
+            "reviews__conflict_declaration",
             "reviews__disputes",
             "roadmap",
         )
@@ -252,6 +253,7 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
                 "evidence": [
                     {
                         "kind": item.kind,
+                        "evidence_type": item.evidence_type,
                         "uri": item.uri,
                         "sha256": bytes(item.sha256).hex(),
                         "content_type": item.content_type,
@@ -277,6 +279,14 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
                 "decision": review.decision,
                 "comment": review.comment,
                 "reviewer_wallet": review.reviewer.wallet_address,
+                "conflict_declaration": (
+                    {
+                        "has_conflict": review.conflict_declaration.has_conflict,
+                        "declared_at": review.conflict_declaration.created_at,
+                    }
+                    if review.conflict_declaration_id
+                    else None
+                ),
                 "criteria_hash": bytes(review.criteria_hash).hex(),
                 "created_at": review.created_at,
                 "data_origin": review.data_origin,

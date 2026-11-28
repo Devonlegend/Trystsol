@@ -37,6 +37,7 @@ jobs:
       ACCESS_TOKEN_SECRET: "ci-access-token-secret-0123456789abcdef"
       DATABASE_URL: "postgres://trystsol:trystsol@127.0.0.1:5432/trystsol"
       REDIS_URL: "redis://127.0.0.1:6379/0"
+      TEST_REDIS_URL: "redis://127.0.0.1:6379/15"
       PROGRAM_ID: "CThoKseeGQf6wN4jVADhLm549Nw89rsNL8p684iTK8BB"
       SIWS_DOMAIN: "localhost:3000"
       SIWS_URI: "http://localhost:3000"
@@ -59,7 +60,7 @@ jobs:
         run: |
           python manage.py check
           python manage.py migrate --noinput
-          python manage.py test apps.accounts apps.chain
+          python manage.py test
       - name: pip-audit
         working-directory: apps/api
         run: pip-audit -r requirements.txt

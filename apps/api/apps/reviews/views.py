@@ -5,16 +5,34 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.chain.services import serialize_intent
-from apps.milestones.models import Milestone
+from apps.milestones.models import Milestone, MilestoneStatus
 from apps.milestones.serializers import ReviewerVerdictSerializer
-from apps.reviews.models import Dispute, Review, Reviewer
+from apps.reviews.models import (
+    Dispute,
+    Review,
+    Reviewer,
+    ReviewerConflictDeclaration,
+)
 
 from . import services
 from .serializers import (
+    ConflictDeclarationSerializer,
     DisputeCreateSerializer,
     DisputeResolveSerializer,
     ReviewerCreateSerializer,
 )
+
+
+def _conflict_payload(declaration: ReviewerConflictDeclaration | None) -> dict | None:
+    if declaration is None:
+        return None
+    return {
+        "id": declaration.id,
+        "round": declaration.round,
+        "has_conflict": declaration.has_conflict,
+        "details": declaration.details,
+        "declared_at": declaration.created_at,
+    }
 
 
 class ReviewerRegistryView(APIView):
@@ -157,6 +175,57 @@ class MilestoneReviewView(APIView):
         return Response({"intent": serialize_intent(intent)}, status=status.HTTP_201_CREATED)
 
 
+class MilestoneConflictDeclarationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, milestone_id):
+        try:
+            reviewer = Reviewer.objects.get(user=request.user, active=True)
+        except Reviewer.DoesNotExist:
+            return Response(
+                {"error": {"code": "forbidden", "message": "Active reviewer profile required."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        milestone = get_object_or_404(Milestone, pk=milestone_id)
+        declaration = ReviewerConflictDeclaration.objects.filter(
+            milestone=milestone,
+            reviewer=reviewer,
+            round=milestone.current_round,
+        ).first()
+        return Response(
+            {
+                "milestone_id": milestone.id,
+                "round": milestone.current_round,
+                "declaration": _conflict_payload(declaration),
+            }
+        )
+
+    def post(self, request, milestone_id):
+        serializer = ConflictDeclarationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        milestone = get_object_or_404(Milestone, pk=milestone_id)
+        try:
+            declaration = services.declare_conflict(
+                request.user,
+                milestone,
+                has_conflict=serializer.validated_data["has_conflict"],
+                details=serializer.validated_data.get("details", ""),
+            )
+        except services.ReviewError as exc:
+            return Response(
+                {"error": {"code": exc.code, "message": str(exc)}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            {
+                "milestone_id": milestone.id,
+                "round": declaration.round,
+                "declaration": _conflict_payload(declaration),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
 class ReviewerAssignmentsView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -180,6 +249,18 @@ class ReviewerAssignmentsView(APIView):
                         "round": assignment.milestone.current_round,
                         "required_approvals": assignment.milestone.required_approvals,
                         "deadline": assignment.milestone.deadline,
+                        "conflict_declaration": _conflict_payload(
+                            ReviewerConflictDeclaration.objects.filter(
+                                milestone=assignment.milestone,
+                                reviewer=reviewer,
+                                round=assignment.milestone.current_round,
+                            ).first()
+                        ),
+                        "conflict_declaration_required": (
+                            assignment.milestone.current_round >= 1
+                            and assignment.milestone.status
+                            in (MilestoneStatus.SUBMITTED, MilestoneStatus.UNDER_REVIEW)
+                        ),
                         "project": {
                             "id": assignment.milestone.project_id,
                             "name": assignment.milestone.project.name,

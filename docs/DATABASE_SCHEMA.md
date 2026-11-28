@@ -34,7 +34,8 @@ Reuse of a rotated token revokes the family.
 `website` · `category` FK · `application_status` (draft, submitted, under_review,
 approved, rejected) · `lifecycle_status` (active, completed, suspended) ·
 `data_origin` (simulated, devnet, mainnet) · `review_notes` · `approved_at` ·
-`approved_by` · `token_mint` (optional Mainnet mint) · `onchain_project_pda` · `chain_authority` · `chain_signature` ·
+`approved_by` · `token_mint` (optional Mainnet mint) · `treasury_wallet` ·
+`treasury_chain` (devnet/mainnet) · `onchain_project_pda` · `chain_authority` · `chain_signature` ·
 `chain_slot` · `chain_lifecycle_status`. `chain_authority` is set only after the
 founder accepts the on-chain authority transfer. Check constraints on all enums.
 
@@ -65,9 +66,13 @@ Unique (`milestone`,`round`), `round >= 1`.
 
 ## evidence
 
-**evidence_evidence**: `submission` FK · `kind` (repo, document, url, file) · `uri` ·
+**evidence_evidence**: `submission` FK · `kind` (repo, document, url, file) ·
+`evidence_type` (github_repository, github_commit, pull_request, github_release,
+github_actions, solana_transaction, solana_program_id, deployment_url, api_endpoint,
+technical_documentation, pdf, image, video, audit_report, other) · `uri` ·
 `sha256` bytea(32) · `content_type` · `size_bytes` (≤25 MiB enforced in `clean`) ·
-`data_origin`.
+`data_origin`. `kind` is the storage shape; `evidence_type` is what the item claims
+to be. Missing types derive from `kind` for backwards compatibility.
 
 ## reviews
 
@@ -81,10 +86,17 @@ Unique (`milestone`,`round`), `round >= 1`.
 (open/upheld/rejected) · `resolution` · `resolved_by` · `resolved_at`. The reason is
 append-only; only resolution fields change.
 
+**reviews_conflict_declaration** (append-only): `milestone` FK · `reviewer` FK ·
+`round` · `has_conflict` · `details` · timestamps. Unique
+(`milestone`,`reviewer`,`round`); `round >= 1`. `save()` rejects updates;
+`delete()` raises. A verdict requires a declaration for the current round, and a
+`has_conflict = true` declaration blocks the verdict.
+
 **reviews_review** (append-only): `milestone` FK · `submission` FK · `round` ·
-`reviewer` FK · `decision` (verify, reject) · `comment` · `criteria_hash` ·
-`data_origin` · chain fields. Unique (`milestone`,`round`,`reviewer`).
-`save()` rejects updates; `delete()` raises.
+`reviewer` FK · `conflict_declaration` FK (nullable for legacy rows) · `decision`
+(verify, reject) · `comment` · `criteria_hash` · `data_origin` · chain fields.
+Unique (`milestone`,`round`,`reviewer`). `save()` rejects updates; `delete()`
+raises; the declaration must match the milestone, reviewer and round.
 
 ## chain
 
@@ -121,5 +133,8 @@ Unique (`signature`,`instruction_index`).
 
 ## Deliberately absent
 
-Roadmap, Dispute, BuilderContribution, GitHubAccount, Token, Notification, treasury
-and analytics tables. They arrive with their phases.
+`DeveloperProfile`, `ProjectMember`, `EvidenceValidation`, `ReviewRound`,
+`BuilderContribution`, `Token`, `Launch`, `LaunchProviderRecord`,
+`SwapTransaction`, `ProjectMetric`, `Notification`, and dedicated treasury
+transaction/allocation tables. They are tracked in
+`docs/IMPLEMENTATION_ASSESSMENT.md` and arrive with their phases.

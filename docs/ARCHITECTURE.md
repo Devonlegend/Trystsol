@@ -39,7 +39,12 @@ Wallet (Phantom)                Next.js                    Django API           
 
 - Roadmaps group milestones into public delivery tracks; they are off-chain.
 - A submission carries 1-10 evidence items. The first URI/hash is anchored on-chain;
-  all items are stored off-chain and published.
+  all items are stored off-chain and published. Each item records a storage `kind`
+  and a semantic `evidence_type` (GitHub commit, Solana transaction, deployment URL,
+  PDF, and so on).
+- A reviewer must make an append-only conflict-of-interest declaration for the
+  current round before a verdict can be prepared. A declared conflict blocks the
+  verdict; the declaration is linked to the published `Review`.
 - Reviewer comments are part of the append-only Review.
 - Completion is verified published milestones divided by published milestones.
   Drafts and `R < 2` milestones are excluded; no weighting or composite score.
@@ -58,6 +63,13 @@ Wallet (Phantom)                Next.js                    Django API           
   no reviewed claims are attached.
 - Jupiter/mint facts are Mainnet; the registry remains Devnet. Failures degrade to
   explicit unavailable facts.
+
+### Treasury view (D3 B)
+
+A project may declare a Devnet or Mainnet wallet. `apps/integrations/treasury.py`
+reads the SOL balance and recent signatures through RPC, caches briefly, and returns
+source, time and caveats. It is read-only and never moves funds; ownership is
+declared, not proven.
 
 ## Trust decisions
 

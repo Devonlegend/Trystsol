@@ -11,6 +11,7 @@ import { sendIntent, type Intent } from "@/lib/chain";
 
 interface EvidenceItem {
   kind: string;
+  evidence_type: string;
   uri: string;
   sha256: string;
   content_type: string;
@@ -658,6 +659,7 @@ export default function ManageProjectPage() {
         {project.milestones.map((milestone) => {
           const form = submitForms[milestone.id] ?? {
             kind: "repo",
+            evidence_type: "",
             uri: "",
             sha256: "",
             size_bytes: "",
@@ -811,6 +813,41 @@ export default function ManageProjectPage() {
                         <option value="file">File</option>
                       </select>
                     </label>
+                    <label className="text-sm">
+                      Evidence type
+                      <select
+                        value={form.evidence_type ?? ""}
+                        onChange={(event) =>
+                          setSubmitForms((current) => ({
+                            ...current,
+                            [milestone.id]: {
+                              ...form,
+                              evidence_type: event.target.value,
+                            },
+                          }))
+                        }
+                        className="ml-2 rounded border border-neutral-300 px-2 py-1"
+                      >
+                        <option value="">Derive from kind</option>
+                        <option value="github_repository">GitHub repository</option>
+                        <option value="github_commit">GitHub commit</option>
+                        <option value="pull_request">Pull request</option>
+                        <option value="github_release">GitHub release</option>
+                        <option value="github_actions">GitHub Actions run</option>
+                        <option value="solana_transaction">Solana transaction</option>
+                        <option value="solana_program_id">Solana program ID</option>
+                        <option value="deployment_url">Deployment URL</option>
+                        <option value="api_endpoint">API endpoint</option>
+                        <option value="technical_documentation">
+                          Technical documentation
+                        </option>
+                        <option value="pdf">PDF</option>
+                        <option value="image">Image</option>
+                        <option value="video">Video</option>
+                        <option value="audit_report">Audit report</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </label>
                     <input
                       value={form.uri}
                       onChange={(event) =>
@@ -857,6 +894,9 @@ export default function ManageProjectPage() {
                               evidence: [
                                 {
                                   kind: form.kind,
+                                  ...(form.evidence_type
+                                    ? { evidence_type: form.evidence_type }
+                                    : {}),
                                   uri: form.uri,
                                   sha256: form.sha256,
                                   size_bytes: Number(form.size_bytes || 0),
@@ -898,6 +938,7 @@ export default function ManageProjectPage() {
                         {submission.evidence.map((item) => (
                           <li key={`${item.kind}:${item.uri}`}>
                             <span className="uppercase text-neutral-500">{item.kind}</span>{" "}
+                            <span className="text-neutral-500">{item.evidence_type}</span>{" "}
                             <a href={item.uri} className="underline" target="_blank" rel="noreferrer">
                               {item.uri}
                             </a>

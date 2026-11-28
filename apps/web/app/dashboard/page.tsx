@@ -66,6 +66,14 @@ interface AssignmentRow {
   round: number;
   required_approvals: number;
   deadline: string;
+  conflict_declaration: {
+    id: string;
+    round: number;
+    has_conflict: boolean;
+    details: string;
+    declared_at: string;
+  } | null;
+  conflict_declaration_required: boolean;
   project: { id: string; name: string; slug: string };
 }
 
@@ -92,6 +100,8 @@ export default function DashboardPage() {
   const [criteriaHash, setCriteriaHash] = useState("");
   const [criteriaUri, setCriteriaUri] = useState("");
   const [reviewComments, setReviewComments] = useState<Record<string, string>>({});
+  const [conflictFlags, setConflictFlags] = useState<Record<string, boolean>>({});
+  const [conflictDetails, setConflictDetails] = useState<Record<string, string>>({});
   const [disputeResolutions, setDisputeResolutions] = useState<Record<string, string>>({});
 
   const canSign = Boolean(publicKey && wallet?.adapter);
@@ -581,7 +591,77 @@ export default function DashboardPage() {
                 </div>
                 <StatusBadge value={assignment.status} />
               </div>
-              {assignment.status === "submitted" || assignment.status === "under_review" ? (
+              {assignment.conflict_declaration_required ? (
+                assignment.conflict_declaration ? (
+                  <p
+                    className={`mt-3 text-sm ${
+                      assignment.conflict_declaration.has_conflict
+                        ? "text-rose-700"
+                        : "text-emerald-700"
+                    }`}
+                  >
+                    {assignment.conflict_declaration.has_conflict
+                      ? `You declared a conflict for round ${assignment.round}. You cannot issue a verdict in this round.`
+                      : `No conflict declared for round ${assignment.round}.`}
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2 rounded border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-sm font-medium">Conflict declaration required</p>
+                    <label className="flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={conflictFlags[assignment.milestone_id] ?? false}
+                        onChange={(event) =>
+                          setConflictFlags((current) => ({
+                            ...current,
+                            [assignment.milestone_id]: event.target.checked,
+                          }))
+                        }
+                        className="mt-0.5"
+                      />
+                      <span>I have a conflict of interest for this milestone.</span>
+                    </label>
+                    <input
+                      value={conflictDetails[assignment.milestone_id] ?? ""}
+                      onChange={(event) =>
+                        setConflictDetails((current) => ({
+                          ...current,
+                          [assignment.milestone_id]: event.target.value,
+                        }))
+                      }
+                      placeholder="Describe the conflict (required if declared)"
+                      className="w-full rounded border border-neutral-300 px-2 py-1 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void run(async () => {
+                          await apiFetch(
+                            `/api/milestones/${assignment.milestone_id}/conflict-declaration/`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({
+                                has_conflict:
+                                  conflictFlags[assignment.milestone_id] ?? false,
+                                details: conflictDetails[assignment.milestone_id] ?? "",
+                              }),
+                            },
+                          );
+                          setMessage("Conflict declaration recorded.");
+                          await load();
+                        })
+                      }
+                      className="rounded bg-neutral-900 px-3 py-1.5 text-sm text-white"
+                    >
+                      Declare and continue
+                    </button>
+                  </div>
+                )
+              ) : null}
+              {assignment.conflict_declaration &&
+              !assignment.conflict_declaration.has_conflict &&
+              (assignment.status === "submitted" ||
+                assignment.status === "under_review") ? (
                 <div className="mt-3 space-y-2">
                   <textarea
                     value={reviewComments[assignment.milestone_id] ?? ""}

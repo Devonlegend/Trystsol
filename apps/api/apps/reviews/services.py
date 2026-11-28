@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.chain import pdas
@@ -12,7 +12,15 @@ from apps.common.models import AuditLog
 from apps.milestones.models import Milestone, MilestoneStatus
 from apps.milestones.services import milestone_id_hex
 
-from .models import Dispute, DisputeStatus, Review, ReviewDecision, Reviewer, ReviewerAssignment
+from .models import (
+    Dispute,
+    DisputeStatus,
+    Review,
+    ReviewDecision,
+    Reviewer,
+    ReviewerAssignment,
+    ReviewerConflictDeclaration,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +106,65 @@ def register_reviewer(admin, wallet_address: str):
 
 
 @transaction.atomic
+def declare_conflict(user, milestone: Milestone, *, has_conflict: bool, details: str = ""):
+    """Record an append-only conflict-of-interest declaration for the current round."""
+    try:
+        reviewer = Reviewer.objects.get(user=user, active=True)
+    except Reviewer.DoesNotExist as exc:
+        raise ReviewError("Active reviewer profile required.", "forbidden") from exc
+
+    milestone = (
+        Milestone.objects.select_for_update()
+        .select_related("project")
+        .get(pk=milestone.pk)
+    )
+    if milestone.project.founder_id == user.id:
+        raise ReviewError("A project founder cannot review their own milestone.", "self_review")
+    if milestone.status not in (MilestoneStatus.SUBMITTED, MilestoneStatus.UNDER_REVIEW):
+        raise ReviewError("Milestone is not under review.", "invalid_state")
+    if milestone.current_round < 1:
+        raise ReviewError("Milestone has no submitted round.", "invalid_state")
+    if not ReviewerAssignment.objects.filter(
+        milestone=milestone, reviewer=reviewer, revoked_at__isnull=True
+    ).exists():
+        raise ReviewError("Reviewer is not assigned to this milestone.", "not_assigned")
+    if ReviewerConflictDeclaration.objects.filter(
+        milestone=milestone, reviewer=reviewer, round=milestone.current_round
+    ).exists():
+        raise ReviewError(
+            "A conflict declaration already exists for this round.", "declaration_exists"
+        )
+    if has_conflict and not details.strip():
+        raise ReviewError("Describe the conflict before declaring it.", "details_required")
+
+    try:
+        with transaction.atomic():
+            declaration = ReviewerConflictDeclaration.objects.create(
+                milestone=milestone,
+                reviewer=reviewer,
+                round=milestone.current_round,
+                has_conflict=has_conflict,
+                details=details.strip(),
+            )
+    except IntegrityError as exc:
+        raise ReviewError(
+            "A conflict declaration already exists for this round.", "declaration_exists"
+        ) from exc
+    AuditLog.objects.create(
+        actor=user,
+        action="review.conflict_declared",
+        object_type="milestone",
+        object_id=str(milestone.id),
+        metadata={
+            "round": milestone.current_round,
+            "reviewer_id": str(reviewer.id),
+            "has_conflict": has_conflict,
+        },
+    )
+    return declaration
+
+
+@transaction.atomic
 def submit_verdict(user, milestone: Milestone, *, decision: str, comment: str = ""):
     try:
         reviewer = Reviewer.objects.get(user=user, active=True)
@@ -126,6 +193,19 @@ def submit_verdict(user, milestone: Milestone, *, decision: str, comment: str = 
         milestone=milestone, reviewer=reviewer, revoked_at__isnull=True
     ).exists():
         raise ReviewError("Reviewer is not assigned to this milestone.", "not_assigned")
+    declaration = ReviewerConflictDeclaration.objects.filter(
+        milestone=milestone, reviewer=reviewer, round=milestone.current_round
+    ).first()
+    if declaration is None:
+        raise ReviewError(
+            "Declare any conflict of interest before issuing a verdict.",
+            "conflict_declaration_required",
+        )
+    if declaration.has_conflict:
+        raise ReviewError(
+            "Reviewer declared a conflict and cannot issue a verdict for this round.",
+            "conflict_declared",
+        )
     if Review.objects.filter(
         milestone=milestone, round=milestone.current_round, reviewer=reviewer
     ).exists():
@@ -158,6 +238,7 @@ def submit_verdict(user, milestone: Milestone, *, decision: str, comment: str = 
             "internal": {
                 "round": milestone.current_round,
                 "reviewer_id": str(reviewer.id),
+                "conflict_declaration_id": str(declaration.id),
                 "decision": decision_value,
                 "comment": comment,
             },

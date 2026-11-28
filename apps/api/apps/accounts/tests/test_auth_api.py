@@ -12,10 +12,11 @@ from apps.accounts import nonce_store
 from apps.accounts.models import RefreshToken, SignInChallenge, User, Wallet
 from apps.accounts.siws import base58encode, build_message
 from apps.accounts.throttles import AuthRateThrottle
+from apps.common.support import test_redis_url
 
 TEST_SETTINGS = dict(
     CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
-    REDIS_URL="redis://127.0.0.1:6380/15",
+    REDIS_URL=test_redis_url(),
     SIWS_DOMAIN="localhost:3000",
     SIWS_URI="http://localhost:3000",
     SIWS_CHAIN_ID="devnet",

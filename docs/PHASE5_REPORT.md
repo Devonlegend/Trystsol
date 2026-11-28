@@ -41,6 +41,13 @@ Security testing, UI polish, Devnet demonstration and documentation after Phases
 - `robots.txt` disallows all crawling; page metadata is `noindex, nofollow`.
 - A visible Devnet test-data banner is shown on every page.
 
+### Declared treasury view (D3 = B)
+- A project may declare a Devnet or Mainnet wallet.
+- The public page shows the SOL balance and up to 10 recent transaction
+  signatures, with chain, source, fetch time and caveats.
+- It is explicitly labelled as a declared wallet, not proof of ownership or control.
+- No custody, token valuation, price view, streaming or alerts.
+
 ### Admin and disputes
 - Admin dispute list endpoint and dashboard UI for `upheld`/`rejected` resolutions.
 - Public dispute display remains next to the immutable verdict.
@@ -54,12 +61,13 @@ Security testing, UI polish, Devnet demonstration and documentation after Phases
 
 | Check | Result |
 |---|---|
-| Backend/integration tests | **47 passed** |
+| Backend/integration tests | **50 passed** |
 | Anchor tests | 19 passed |
 | Indexer tests | 5 passed |
 | Web production build | passed |
 | Compose stack | healthy |
 | Security headers | present |
+| Treasury view (declared Devnet wallet) | 0.228 SOL, 10 recent transactions, source/time/caveats |
 | `robots.txt` | disallow all |
 | Devnet E2E | passed |
 
@@ -89,7 +97,8 @@ Public pages verified:
 - GitHub repo proof has been tested with mocked content, not a live commit.
 - Mainnet RPC falls back to the public endpoint; configure a private endpoint.
 - The program is unaudited; the admin/deploy key is a single Devnet key.
-- No streaming, alerts, rankings, treasury views or Mainnet deployment.
+- No streaming, alerts, rankings or Mainnet deployment.
+- Treasury ownership is declared, not proven; only SOL and recent signatures are shown.
 - Phantom manual test and a real GitHub repository proof remain human tasks.
 
 ## Next

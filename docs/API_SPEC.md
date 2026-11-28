@@ -44,7 +44,7 @@ OpenAPI schema: `GET /api/schema/` (drf-spectacular).
 | PATCH | `/api/roadmaps/<id>/` | founder owner | update title/description/order |
 | POST | `/api/projects/<id>/milestones/` | founder whose authority was accepted | `{title, description, deadline, required_approvals>=2, criteria_id}`; returns `milestone.create` intent. Criteria come from the admin-published template. |
 | POST | `/api/milestones/<id>/assign/` | admin | `{reviewer_ids, required_approvals}` with `2 <= R <= N`; returns `milestone.assign` intent |
-| POST | `/api/milestones/<id>/submit/` | founder owner | `{evidence: [{kind, uri, sha256, content_type?, size_bytes?}]}` (1-10 items); the first item is written on-chain; criteria cannot be supplied; returns `milestone.submit` intent |
+| POST | `/api/milestones/<id>/submit/` | founder owner | `{evidence: [{kind, evidence_type?, uri, sha256, content_type?, size_bytes?}]}` (1-10 items); `evidence_type` defaults from `kind`; the first item is written on-chain; criteria cannot be supplied; returns `milestone.submit` intent |
 | POST | `/api/milestones/<id>/expire/` | admin | expires a stuck Submitted/UnderReview round; returns `milestone.expire` intent |
 | POST | `/api/reviews/<id>/disputes/` | authenticated | `{reason}` (min 20 chars); one open dispute per user per verdict |
 | POST | `/api/disputes/<id>/resolve/` | admin | `{status: upheld|rejected, resolution}` |
@@ -56,8 +56,13 @@ OpenAPI schema: `GET /api/schema/` (drf-spectacular).
 | GET | `/api/admin/reviewers/` | admin | registry, including on-chain status |
 | POST | `/api/admin/reviewers/` | admin | `{wallet_address}`; user must have signed in; returns `reviewer.add` intent |
 | POST | `/api/admin/reviewers/<id>/deactivate/` | admin | returns `reviewer.deactivate` intent |
-| POST | `/api/milestones/<id>/review/` | reviewer | `{decision: verify|reject, comment}`; returns `milestone.verdict` intent |
-| GET | `/api/reviewer/assignments/` | reviewer | assigned milestones |
+| POST | `/api/milestones/<id>/conflict-declaration/` | assigned reviewer | `{has_conflict, details?}`; append-only, one per reviewer per round; `details` required when `has_conflict=true` |
+| POST | `/api/milestones/<id>/review/` | reviewer | `{decision: verify|reject, comment}`; requires a conflict declaration for the current round; a declared conflict blocks the verdict; returns `milestone.verdict` intent |
+| GET | `/api/reviewer/assignments/` | reviewer | assigned milestones with `conflict_declaration` and `conflict_declaration_required` |
+
+A verdict cannot be prepared until the reviewer has declared, for the current
+round, that no conflict exists. The declaration is recorded append-only and is
+linked to the resulting `Review` when the transaction confirms.
 
 ## Decision pages and integrations
 
@@ -67,6 +72,8 @@ OpenAPI schema: `GET /api/schema/` (drf-spectacular).
 | GET | `/api/decision/tokens/<mint>/` | public | automated Jupiter + Mainnet mint facts only; no reviewed claims |
 | GET | `/api/passport/<user_id>/` | public | Builder Passport from verified milestones with R>=2; no score |
 | PATCH | `/api/projects/<id>/token/` | founder/admin | set/clear the Mainnet token mint |
+| PATCH | `/api/projects/<id>/treasury/` | founder/admin | declare a Devnet/Mainnet treasury wallet |
+| GET | `/api/treasury/<slug>/` | public | declared wallet SOL balance + recent transactions, source/time/caveats; no custody or valuation |
 | POST | `/api/integrations/github/challenge/` | founder/admin | `{project_id, repo_url}`; returns the proof message and `.trystsol/proof.json` instructions |
 | POST | `/api/integrations/github/verify/` | founder/admin | `{challenge_id}`; fetches the committed proof file and verifies it |
 | GET | `/api/integrations/github/<project_id>/` | founder/admin | linked repo status |
@@ -91,9 +98,12 @@ data; no ranking or discovery feed is provided.
 | GET | `/api/schema/` | public |
 
 The public project payload includes `progress` (`verified`, `total`, `percentage`,
-`basis`), `roadmaps`, milestone `roadmap`, per-submission `evidence` items, and
+`basis`), `roadmaps`, milestone `roadmap`, per-submission `evidence` items (each with
+`kind` and `evidence_type`), each review's `conflict_declaration` summary, and
 `disputes` on each review. `percentage` is verified published milestones divided by
-published milestones; drafts and `R < 2` milestones are excluded.
+published milestones; drafts and `R < 2` milestones are excluded. Conflict details
+are not published; the public record shows only that a declaration was made and
+whether a conflict was declared.
 
 ## Publication rule
 

@@ -11,7 +11,13 @@ from django.utils import timezone
 from apps.common.models import AuditLog
 from apps.milestones.models import Milestone, MilestoneStatus, MilestoneSubmission
 from apps.projects.models import ApplicationStatus, Project
-from apps.reviews.models import Review, ReviewDecision, Reviewer, ReviewerAssignment
+from apps.reviews.models import (
+    Review,
+    ReviewDecision,
+    Reviewer,
+    ReviewerAssignment,
+    ReviewerConflictDeclaration,
+)
 
 from . import rpc
 from .models import BlockchainTransaction, SignedIntent, TransactionStatus
@@ -324,12 +330,13 @@ def _apply_milestone_submit(intent: SignedIntent, *, signature: str, slot: int) 
     )
     if not created:
         raise IntentError("Submission for this round already exists.", "submission_exists")
-    from apps.evidence.models import Evidence
+    from apps.evidence.models import Evidence, default_evidence_type
 
     for item in evidence_items:
         Evidence.objects.create(
             submission=submission,
             kind=item["kind"],
+            evidence_type=item.get("evidence_type") or default_evidence_type(item["kind"]),
             uri=item["uri"],
             sha256=bytes.fromhex(item["sha256"]),
             content_type=item.get("content_type", ""),
@@ -361,11 +368,36 @@ def _apply_milestone_verdict(intent: SignedIntent, *, signature: str, slot: int)
     reviewer = Reviewer.objects.get(pk=internal["reviewer_id"])
     decision = ReviewDecision(internal["decision"])
 
+    declaration_id = internal.get("conflict_declaration_id")
+    if declaration_id:
+        declaration = ReviewerConflictDeclaration.objects.get(pk=declaration_id)
+    else:
+        declaration = ReviewerConflictDeclaration.objects.filter(
+            milestone=milestone, reviewer=reviewer, round=submission.round
+        ).first()
+    if declaration is None:
+        raise IntentError(
+            "Conflict declaration is missing for this verdict.",
+            "conflict_declaration_missing",
+        )
+    if declaration.has_conflict:
+        raise IntentError("Reviewer declared a conflict.", "conflict_declared")
+    if (
+        declaration.milestone_id != milestone.id
+        or declaration.reviewer_id != reviewer.id
+        or declaration.round != submission.round
+    ):
+        raise IntentError(
+            "Conflict declaration does not match the verdict.",
+            "conflict_declaration_mismatch",
+        )
+
     Review.objects.create(
         milestone=milestone,
         submission=submission,
         round=submission.round,
         reviewer=reviewer,
+        conflict_declaration=declaration,
         decision=decision,
         comment=internal.get("comment", ""),
         criteria_hash=submission.criteria_hash,

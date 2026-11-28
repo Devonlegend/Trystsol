@@ -39,6 +39,10 @@ Devnet only. No real-money flows. The program is unaudited.
 - Off-chain checks mirror the program (founder cannot review their own milestone,
   one verdict per reviewer per round, reviewer must be active and assigned, no
   reassignment after a verdict, `R >= 2` for published verdicts).
+- Reviewer independence: a verdict requires an append-only conflict-of-interest
+  declaration for the current round. A declared conflict blocks the verdict, and
+  the declaration is linked to the published `Review`. Public output shows that a
+  declaration exists, not its free-text details.
 - A stuck round can be expired by the admin and retried with a fresh reviewer set;
   history is preserved.
 
@@ -60,6 +64,13 @@ Devnet only. No real-money flows. The program is unaudited.
   and canonical repo; it proves commit control, not admin rights.
 - Automated facts are explicitly non-reviewed and never presented as TrystSol
   verdicts. No ranking/score is computed.
+
+### Treasury view
+- The treasury wallet is **declared**, not ownership-proven. Message signing cannot
+  prove control of a multisig vault; the UI says so.
+- Only SOL balance and recent transaction signatures are shown. No token valuation,
+  price view, custody or transfer path exists.
+- The view is cached briefly and read from the configured Devnet/Mainnet RPC.
 
 ### Data
 - `Review` and `AuditLog` are append-only in code. Dispute reasons are append-only;
@@ -124,7 +135,9 @@ Devnet only. No real-money flows. The program is unaudited.
 ## Honest limits
 
 - The program cannot know that two wallets belong to one person. Reviewer
-  independence depends on the admin-managed registry and conflict declarations.
+  independence is enforced through the admin-managed registry and append-only
+  conflict declarations, but a false declaration cannot be detected
+  cryptographically.
 - Verification means the published criteria were met for the submitted evidence.
   It is not an endorsement, a safety rating or a guarantee of future delivery.
 - Public labels must stay neutral, sourced and timestamped. Rejections are

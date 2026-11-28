@@ -44,6 +44,7 @@ interface PublicProject {
       criteria_hash: string;
       evidence: {
         kind: string;
+        evidence_type: string;
         uri: string;
         sha256: string;
         content_type: string;
@@ -60,6 +61,10 @@ interface PublicProject {
       decision: string;
       comment: string;
       reviewer_wallet: string;
+      conflict_declaration: {
+        has_conflict: boolean;
+        declared_at: string;
+      } | null;
       criteria_hash: string;
       created_at: string;
       data_origin: string;
@@ -315,6 +320,7 @@ export default function PublicProjectPage() {
                     {submission.evidence.map((item) => (
                       <li key={`${item.kind}:${item.uri}`}>
                         <span className="uppercase text-neutral-500">{item.kind}</span>{" "}
+                        <span className="text-neutral-500">{item.evidence_type}</span>{" "}
                         <a href={item.uri} className="underline" target="_blank" rel="noreferrer">
                           {item.uri}
                         </a>{" "}
@@ -342,6 +348,15 @@ export default function PublicProjectPage() {
                     </span>
                   </div>
                   {review.comment ? <p className="mt-1">{review.comment}</p> : null}
+                  {review.conflict_declaration ? (
+                    <p className="mt-1 text-xs text-neutral-600">
+                      Conflict declaration:{" "}
+                      {review.conflict_declaration.has_conflict
+                        ? "conflict declared"
+                        : "no conflict declared"}{" "}
+                      · {new Date(review.conflict_declaration.declared_at).toLocaleDateString()}
+                    </p>
+                  ) : null}
                   <p className="mt-1 break-all font-mono text-xs text-neutral-500">
                     criteria hash {review.criteria_hash}
                   </p>

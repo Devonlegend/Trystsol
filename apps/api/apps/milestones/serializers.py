@@ -2,6 +2,8 @@ import re
 
 from rest_framework import serializers
 
+from apps.evidence.models import EvidenceType, default_evidence_type
+
 HEX32_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
@@ -54,6 +56,9 @@ def validate_http_url(value: str) -> str:
 
 class EvidenceInputSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=["repo", "document", "url", "file"])
+    evidence_type = serializers.ChoiceField(
+        choices=EvidenceType.choices, required=False, allow_blank=True
+    )
     uri = serializers.CharField(min_length=1, max_length=2048)
     sha256 = Hex32Field()
     content_type = serializers.CharField(required=False, allow_blank=True, max_length=128)
@@ -61,6 +66,12 @@ class EvidenceInputSerializer(serializers.Serializer):
 
     def validate_uri(self, value):
         return validate_http_url(value)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if not attrs.get("evidence_type"):
+            attrs["evidence_type"] = default_evidence_type(attrs["kind"])
+        return attrs
 
 
 class SubmitMilestoneSerializer(serializers.Serializer):
