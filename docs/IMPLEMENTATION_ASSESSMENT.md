@@ -261,13 +261,13 @@ Resolution:
   `python manage.py test` — the **full** backend suite.
 
 Verified on 2026-11-28: 65 passed on the host against CI-equivalent Redis and 65
-passed inside the Compose API container. The workflow itself has not yet been run
-on GitHub.
+passed inside the Compose API container. The workflow is green on GitHub (run
+`46185004031`).
 
 A second first-run CI failure was also fixed: the indexer `tsconfig.json` included
 `tests/**/*.ts` while `rootDir` was `src`, so `tsc` failed. The build config now
-compiles only `src`; tests run through `tsx` (`npm test`). Indexer build and 5 tests
-pass locally.
+compiles only `src`; tests run through `tsx` (`npm test`). Both pass locally and in
+the green CI run.
 
 ### S2. Reviewer independence — **declarations implemented 2026-11-28**
 
@@ -363,7 +363,7 @@ Absent or incomplete relative to the specification:
 | Indexer | build passes; 5 tests passed 2026-11-28 |
 | Web | production build passes 2026-11-28; no browser E2E |
 | End-to-end | Devnet E2E recorded pass 2026-11-28 (`orbit-tools-devnet-e2e-10`) |
-| CI remotely | not executed from this machine |
+| CI remotely | **green** on 2026-11-28 (run `46185004031`) |
 
 ---
 
@@ -451,7 +451,7 @@ orchestration, swap execution, Mainnet, audit, multisig.
 | Legal advice on token launches and publishing verdicts | product owner | no public pilot with named projects |
 | Mainnet, audit and multisig approval | product owner | no production deployment |
 | Phantom/manual wallet test | human | wallet matrix incomplete |
-| First remote CI run not yet observed | engineering | local verification passed; GitHub run still to confirm |
+| Node 20 action deprecation warnings in CI | engineering | non-blocking; actions still run on Node 24 |
 
 ---
 

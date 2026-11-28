@@ -112,8 +112,8 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
    `docs/DECISIONS.md`; the Gate S findings are in `docs/GATE_S_REPORT.md`.
 2. Decide whether to keep the Helius free tier or upgrade before a pilot.
 3. Manual Phantom wallet test and completed `docs/WALLET_MATRIX.md`.
-4. Confirm the CI workflow is green on GitHub. CI now runs the **full** backend
-   suite; the Redis port mismatch was fixed on 2026-11-28 (see known bugs).
+4. ~~Confirm the CI workflow is green on GitHub.~~ **Green on 2026-11-28**
+   (run `46185004031`: api, web, indexer and program jobs all passed).
 5. Choose the production/PaaS target and verify the production settings guard there.
 6. Expose the Phase 2 governance/metadata/status instructions in the API/UI.
 7. Configure `JUPITER_API_KEY`, `GITHUB_TOKEN` and a private Mainnet RPC for
@@ -126,11 +126,9 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 
 ## Known bugs / limitations
 
-- **CI has not yet been observed on GitHub.** Two failures from the first remote run
-  are fixed locally: tests derive the Redis URL from `TEST_REDIS_URL`/`REDIS_URL` on
-  database 15 (CI now runs the full backend suite), and the indexer `tsconfig.json`
-  no longer compiles `tests/` under `rootDir: src`. Local host and Compose runs pass
-  65/65; indexer build and 5 tests pass.
+- **CI is green** (2026-11-28, run `46185004031`). The first remote run failed on
+  the old Redis configuration and the indexer `tsconfig`; both are fixed. GitHub
+  now emits non-blocking Node 20 deprecation warnings for several actions.
 - **Host test runs need the configured services.** With the repository `.env`, host
   tests expect PostgreSQL/Redis on 5433/6380; start `./scripts/dev-services.sh
   start`, or pass Compose URLs (`DATABASE_URL=…:5432`,
@@ -171,6 +169,7 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-11-28 | GitHub Actions run `46185004031` | **green**: api 1m5s, web 33s, indexer 10s, program 8m7s |
 | 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **65 passed** (CI-equivalent) |
 | 2026-11-28 | `docker compose exec api python manage.py test` | **65 passed** |
 | 2026-11-28 | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
