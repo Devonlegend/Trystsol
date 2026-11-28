@@ -68,6 +68,7 @@ interface ManagedProject {
   data_origin: string;
   chain: { pda: string; signature: string; slot: number | null; lifecycle_status: string };
   token_mint: string;
+  deployment_url: string;
   treasury_wallet: string;
   treasury_chain: "devnet" | "mainnet";
   progress: { verified: number; total: number; percentage: number; basis: string };
@@ -115,6 +116,7 @@ export default function ManageProjectPage() {
   const [roadmapDescription, setRoadmapDescription] = useState("");
   const [roadmapOrder, setRoadmapOrder] = useState(1);
   const [tokenMint, setTokenMint] = useState("");
+  const [deploymentUrl, setDeploymentUrl] = useState("");
   const [treasuryWallet, setTreasuryWallet] = useState("");
   const [treasuryChain, setTreasuryChain] = useState<"devnet" | "mainnet">("devnet");
   const [githubStatus, setGithubStatus] = useState<any>(null);
@@ -135,6 +137,7 @@ export default function ManageProjectPage() {
       const loaded = await apiFetch<ManagedProject>(`/api/projects/${projectId}/manage/`);
       setProject(loaded);
       setTokenMint(loaded.token_mint ?? "");
+      setDeploymentUrl(loaded.deployment_url ?? "");
       setTreasuryWallet(loaded.treasury_wallet ?? "");
       setTreasuryChain(loaded.treasury_chain ?? "devnet");
       apiFetch<any>(`/api/integrations/github/${projectId}/`)
@@ -327,6 +330,36 @@ export default function ManageProjectPage() {
             Save mint
           </button>
         </form>
+
+        <div className="border-t border-neutral-200 pt-4">
+          <h3 className="font-medium">Deployment URL</h3>
+          <p className="mt-1 text-sm text-neutral-600">
+            Monitored by Project Pulse for reachability. Availability is not proof of correctness.
+          </p>
+          <form
+            className="mt-2 flex flex-wrap gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void run(async () => {
+                await apiFetch(`/api/projects/${project.id}/deployment/`, {
+                  method: "PATCH",
+                  body: JSON.stringify({ deployment_url: deploymentUrl }),
+                });
+                setMessage("Deployment URL saved for Project Pulse.");
+              });
+            }}
+          >
+            <input
+              value={deploymentUrl}
+              onChange={(event) => setDeploymentUrl(event.target.value)}
+              placeholder="https://app.example.com (optional)"
+              className="min-w-72 flex-1 rounded border border-neutral-300 px-3 py-2 text-sm"
+            />
+            <button className="rounded bg-neutral-900 px-3 py-2 text-sm text-white" type="submit">
+              Save deployment
+            </button>
+          </form>
+        </div>
 
         <div className="border-t border-neutral-200 pt-4">
           <h3 className="font-medium">Declared treasury wallet</h3>

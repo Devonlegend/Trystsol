@@ -376,6 +376,9 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
         "slug": project.slug,
         "description": project.description,
         "website": project.website if _safe_http_url(project.website) else "",
+        "deployment_url": project.deployment_url
+        if _safe_http_url(project.deployment_url)
+        else "",
         "category": project.category.name if project.category else None,
         "application_status": project.application_status,
         "lifecycle_status": project.lifecycle_status,

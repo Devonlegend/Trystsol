@@ -3,7 +3,8 @@
 **Last updated:** 2026-11-28
 **Current phase:** Phase 0-5 MVP complete on Devnet, with product decisions D1-D5
 recorded and a deterministic Proof Engine v1 (GitHub/Solana/document/deployment
-checks). A full specification assessment is recorded in
+checks) plus Project Pulse v1 (scheduled observations). A full specification
+assessment is recorded in
 `docs/IMPLEMENTATION_ASSESSMENT.md`; Gate S has been investigated and is **not
 satisfied** (`docs/GATE_S_REPORT.md`). Phase 6 remains blocked.
 **Environment:** Ubuntu 26.04 (native Linux). The Docker Compose stack is the
@@ -41,6 +42,11 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   deployment validators; append-only `EvidenceValidation`; SSRF-guarded fetcher;
   Celery auto-run after submission confirmation; reviewer report API and dashboard.
   **99 backend tests.** AI and sandboxed test execution remain future work.
+- **Phase 5.4 — Project Pulse v1.** Scheduled observations for milestone progress,
+  GitHub activity, deployment availability, declared treasury, token facts and the
+  on-chain registry; append-only metrics with observed/claim/missing statuses;
+  public pulse API and project-page panel. **114 backend tests.** No streaming or
+  alerts.
 
 ## Implemented features
 
@@ -115,6 +121,19 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - Reviewer dashboard shows per-round automated checks; reports are advisory and do
   not change the milestone outcome.
 
+### Project Pulse
+- `apps/project_pulse` with append-only `ProjectMetric` records.
+- Monitors milestone progress, GitHub activity, deployment availability, declared
+  treasury balance, treasury ownership claim, token facts and the on-chain project
+  PDA.
+- Statuses distinguish `observed`, `unverified_claim`, `estimated` and `missing`;
+  missing data is explicitly not a negative signal.
+- Celery beat runs every 6 hours; admins can queue one project; metrics are
+  deduplicated per project/type/hour.
+- Public `GET /api/projects/<slug>/pulse/` and a Project Pulse panel on the project
+  page, with source, time, data origin and caveats.
+- Optional `deployment_url` on projects, settable by the founder/admin.
+
 ### Intelligence Engine
 - Jupiter Token/Price read-only clients with Redis cache, 429 handling and source/
   time/caveat labels.
@@ -171,6 +190,9 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 - **DNS-rebinding residual.** DNS is resolved before the request; a
   resolve-then-connect pinning transport and an egress-restricted worker remain
   future hardening.
+- **Project Pulse is scheduled, not streaming.** No alerts, notifications or real-time
+  monitoring; deployment availability is not correctness or uptime proof. Missing
+  data means the source was unavailable, not that the project is inactive.
 - **No browser test of the UI.** The production build and API payload were verified;
   the browser tool was unavailable. Phantom test is pending.
 - **Access token in memory.** An XSS can use it while the tab is open; the refresh
@@ -208,9 +230,10 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 | Date | Command | Result |
 |---|---|---|
 | 2026-11-28 | GitHub Actions run `46185004031` | **green**: api 1m5s, web 33s, indexer 10s, program 8m7s |
-| 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **99 passed** (CI-equivalent) |
-| 2026-11-28 | `docker compose exec api python manage.py test` | **99 passed** |
-| 2026-11-28 | `docker compose run --rm migrate` | `proof_engine.0001` applied |
+| 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **114 passed** (CI-equivalent) |
+| 2026-11-28 | `docker compose exec api python manage.py test` | **114 passed** |
+| 2026-11-28 | `docker compose run --rm migrate` | `proof_engine.0001`, `projects.0005`, `project_pulse.0001` applied |
+| 2026-11-28 | Live `collect_project` for `orbit-tools-devnet-e2e-10` | 7 metrics: milestone/token/treasury/on-chain observed; GitHub/deployment missing; treasury claim unverified |
 | 2026-11-28 | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
 | 2026-11-28 | `cd apps/web && npm run build` | passed (TypeScript + 6 routes) |
 | 2026-11-28 | `docker compose run --rm migrate` | `evidence.0002`, `reviews.0003` applied |
@@ -275,6 +298,7 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 - `docs/PROOF_OF_BUILD.md` — lifecycle, evidence types, review rules and gaps.
 - `docs/EVIDENCE_VALIDATION.md` — deterministic validators, report shape and the
   SSRF guard.
+- `docs/PROJECT_PULSE.md` — scheduled observations, statuses and boundaries.
 
 ## Open questions for the human
 

@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/", include("apps.decision_pages.urls")),
     path("api/", include("apps.passport.urls")),
     path("api/", include("apps.proof_engine.urls")),
+    path("api/", include("apps.project_pulse.urls")),
     path("api/health/", HealthView.as_view(), name="health"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
 ]

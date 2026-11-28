@@ -15,6 +15,7 @@ interface PublicProject {
   slug: string;
   description: string;
   website: string;
+  deployment_url: string;
   category: string | null;
   application_status: string;
   lifecycle_status: string;
@@ -82,6 +83,56 @@ interface PublicProject {
   notices: string[];
 }
 
+interface PulseMetric {
+  metric_type: string;
+  status: string;
+  value: Record<string, any>;
+  source: string;
+  source_url: string;
+  observed_at: string;
+  data_origin: string;
+  caveats: string[];
+}
+
+interface ProjectPulse {
+  status: string;
+  metrics: PulseMetric[];
+  notice: string;
+}
+
+const PULSE_LABELS: Record<string, string> = {
+  milestone_progress: "Milestone progress",
+  github_activity: "GitHub activity",
+  deployment: "Deployment availability",
+  treasury: "Declared treasury balance",
+  treasury_claim: "Treasury ownership claim",
+  token: "Token information",
+  onchain_registry: "On-chain registry",
+};
+
+function pulseValue(metric: PulseMetric): string {
+  const value = metric.value ?? {};
+  if (metric.status === "missing") return value.reason ?? "Not available.";
+  switch (metric.metric_type) {
+    case "milestone_progress":
+      return `${value.verified ?? 0} of ${value.total ?? 0} verified · ${value.overdue ?? 0} overdue`;
+    case "github_activity":
+      return `${value.commits_since ?? "?"} commits in 30d${value.commits_since_capped ? "+" : ""} · ${value.stars ?? 0} stars · ${value.open_issues ?? 0} open issues`;
+    case "deployment":
+      return `HTTP ${value.status_code ?? "?"} · ${value.content_type ?? "unknown type"}`;
+    case "treasury":
+      return `${value.balance_sol ?? "?"} SOL · ${value.recent_transactions ?? 0} recent transactions · ${value.chain ?? ""}`;
+    case "treasury_claim":
+      return `${value.wallet ?? ""} (${value.chain ?? ""})`;
+    case "token":
+      return `${value.symbol ?? ""} · $${value.price_usd ?? "?"} · liquidity ${value.liquidity ?? "?"} · ${value.holder_count ?? "?"} holders`;
+    case "onchain_registry":
+      return value.pda ? `Registry account ${value.pda.slice(0, 8)}…` : "No registry account.";
+    default:
+      return JSON.stringify(value);
+  }
+}
+
 export default function PublicProjectPage() {
   const params = useParams<{ slug: string }>();
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
@@ -92,6 +143,7 @@ export default function PublicProjectPage() {
   const [disputeMessage, setDisputeMessage] = useState<string | null>(null);
   const [automatedSections, setAutomatedSections] = useState<FactSection[]>([]);
   const [treasury, setTreasury] = useState<any>(null);
+  const [pulse, setPulse] = useState<ProjectPulse | null>(null);
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -106,6 +158,9 @@ export default function PublicProjectPage() {
     apiFetch<any>(`/api/treasury/${slug}/`)
       .then(setTreasury)
       .catch(() => setTreasury(null));
+    apiFetch<ProjectPulse>(`/api/projects/${slug}/pulse/`)
+      .then(setPulse)
+      .catch(() => setPulse(null));
   }, [slug]);
 
   useEffect(() => {
@@ -148,6 +203,16 @@ export default function PublicProjectPage() {
         {project.website ? (
           <a href={project.website} className="text-sm text-sky-700 underline" target="_blank" rel="noreferrer">
             {project.website}
+          </a>
+        ) : null}
+        {project.deployment_url ? (
+          <a
+            href={project.deployment_url}
+            className="text-sm text-sky-700 underline"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Deployment
           </a>
         ) : null}
         <div className="text-sm">
@@ -234,6 +299,59 @@ export default function PublicProjectPage() {
             </div>
           ) : (
             <p className="mt-1 text-sm text-neutral-600">{treasury.notice}</p>
+          )}
+        </section>
+      ) : null}
+
+      {pulse ? (
+        <section className="rounded-lg border border-neutral-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">Project Pulse</h2>
+            <StatusBadge value={pulse.status} />
+          </div>
+          <p className="mt-1 text-sm text-neutral-600">{pulse.notice}</p>
+          {pulse.metrics.length === 0 ? (
+            <p className="mt-2 text-sm text-neutral-600">
+              No observations have been collected yet.
+            </p>
+          ) : (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {pulse.metrics.map((metric) => (
+                <div
+                  key={metric.metric_type}
+                  className="rounded border border-neutral-200 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">
+                      {PULSE_LABELS[metric.metric_type] ?? metric.metric_type}
+                    </p>
+                    <StatusBadge value={metric.status} />
+                  </div>
+                  <p className="mt-1 text-sm">{pulseValue(metric)}</p>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    {metric.source_url ? (
+                      <a
+                        href={metric.source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        {metric.source}
+                      </a>
+                    ) : (
+                      metric.source
+                    )}{" "}
+                    · {new Date(metric.observed_at).toLocaleString()}{" "}
+                    <DataOrigin value={metric.data_origin} />
+                  </p>
+                  {metric.caveats.map((caveat) => (
+                    <p key={caveat} className="mt-1 text-xs text-neutral-600">
+                      {caveat}
+                    </p>
+                  ))}
+                </div>
+              ))}
+            </div>
           )}
         </section>
       ) : null}

@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "apps.decision_pages",
     "apps.passport",
     "apps.proof_engine",
+    "apps.project_pulse",
 ]
 
 MIDDLEWARE = [
@@ -159,6 +160,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.chain.tasks.prune_expired_intents",
         "schedule": 86400.0,
     },
+    "run-project-pulse": {
+        "task": "apps.project_pulse.tasks.run_project_pulse",
+        "schedule": 21600.0,
+    },
 }
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
@@ -218,6 +223,9 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
         "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        # Request URLs can contain RPC API keys; never log them at INFO.
+        "httpx": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "httpcore": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }
 

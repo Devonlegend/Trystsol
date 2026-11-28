@@ -86,6 +86,9 @@ See `docs/EVIDENCE_VALIDATION.md`.
 | GET | `/api/passport/<user_id>/` | public | Builder Passport from verified milestones with R>=2; no score |
 | PATCH | `/api/projects/<id>/token/` | founder/admin | set/clear the Mainnet token mint |
 | PATCH | `/api/projects/<id>/treasury/` | founder/admin | declare a Devnet/Mainnet treasury wallet |
+| PATCH | `/api/projects/<id>/deployment/` | founder/admin | declare the public deployment URL monitored by Project Pulse |
+| GET | `/api/projects/<slug>/pulse/` | public | latest observation per metric type with source, time, status and caveats; overall status is `pending`, `missing`, `partial` or `observed` |
+| POST | `/api/projects/<slug>/pulse/` | admin | queue a fresh pulse collection for one project |
 | GET | `/api/treasury/<slug>/` | public | declared wallet SOL balance + recent transactions, source/time/caveats; no custody or valuation |
 | POST | `/api/integrations/github/challenge/` | founder/admin | `{project_id, repo_url}`; returns the proof message and `.trystsol/proof.json` instructions |
 | POST | `/api/integrations/github/verify/` | founder/admin | `{challenge_id}`; fetches the committed proof file and verifies it |

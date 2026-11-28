@@ -45,6 +45,9 @@ Devnet only. No real-money flows. The program is unaudited.
   declaration exists, not its free-text details.
 - A stuck round can be expired by the admin and retried with a fresh reviewer set;
   history is preserved.
+- Project Pulse reuses the Proof Engine SSRF guard for deployment checks and
+  records source/status/caveats. RPC API keys are never logged: the `httpx` and
+  `httpcore` loggers are pinned to `WARNING`.
 
 ### Chain confirmation
 - The server fetches the transaction from RPC and checks: `meta.err == null`,

@@ -31,7 +31,8 @@ Reuse of a rotated token revokes the family.
 **projects_category**: `slug` unique · `name`.
 
 **projects_project**: `founder` FK · `name` · `slug` unique · `description` ·
-`website` · `category` FK · `application_status` (draft, submitted, under_review,
+`website` · `deployment_url` (optional public deployment monitored by Pulse) ·
+`category` FK · `application_status` (draft, submitted, under_review,
 approved, rejected) · `lifecycle_status` (active, completed, suspended) ·
 `data_origin` (simulated, devnet, mainnet) · `review_notes` · `approved_at` ·
 `approved_by` · `token_mint` (optional Mainnet mint) · `treasury_wallet` ·
@@ -135,6 +136,15 @@ Unique (`signature`,`instruction_index`).
 `fetched_at` · `dedupe_key` unique · `raw` JSONB · timestamps. `save()` rejects
 updates; `delete()` raises. Re-validation appends a new row.
 
+## project_pulse
+
+**project_pulse_metric** (append-only): `project` FK · `metric_type`
+(milestone_progress, github_activity, deployment, treasury, treasury_claim, token,
+onchain_registry) · `status` (observed, estimated, missing, unverified_claim) ·
+`value` JSONB · `source` · `source_url` · `observed_at` · `data_origin` ·
+`caveats` JSONB · `dedupe_key` unique (project + type + hour) · timestamps.
+`save()` rejects updates; `delete()` raises.
+
 ## common
 
 **common_audit_log** (append-only): `id` · `actor` · `action` · `object_type` ·
@@ -143,6 +153,6 @@ updates; `delete()` raises. Re-validation appends a new row.
 ## Deliberately absent
 
 `DeveloperProfile`, `ProjectMember`, `ReviewRound`, `BuilderContribution`,
-`Token`, `Launch`, `LaunchProviderRecord`, `SwapTransaction`, `ProjectMetric`,
-`Notification`, and dedicated treasury transaction/allocation tables. They are
-tracked in `docs/IMPLEMENTATION_ASSESSMENT.md` and arrive with their phases.
+`Token`, `Launch`, `LaunchProviderRecord`, `SwapTransaction`, `Notification`, and
+dedicated treasury transaction/allocation tables. They are tracked in
+`docs/IMPLEMENTATION_ASSESSMENT.md` and arrive with their phases.

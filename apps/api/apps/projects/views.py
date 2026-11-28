@@ -12,6 +12,7 @@ from .serializers import (
     FounderProfileSerializer,
     ProjectCreateSerializer,
     ProjectDecisionSerializer,
+    ProjectDeploymentSerializer,
     ProjectTreasurySerializer,
     TokenMintSerializer,
 )
@@ -24,6 +25,7 @@ def _project_summary(project: Project) -> dict:
         "slug": project.slug,
         "description": project.description,
         "website": project.website,
+        "deployment_url": project.deployment_url,
         "category": project.category.name if project.category else None,
         "application_status": project.application_status,
         "lifecycle_status": project.lifecycle_status,
@@ -298,6 +300,32 @@ class ProjectTreasuryUpdateView(APIView):
                 "treasury_chain": project.treasury_chain,
             }
         )
+
+
+class ProjectDeploymentUpdateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, project_id):
+        project = get_object_or_404(Project, pk=project_id)
+        if project.founder_id != request.user.id and not request.user.is_admin:
+            return Response(
+                {"error": {"code": "forbidden", "message": "Not allowed."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = ProjectDeploymentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        project.deployment_url = serializer.validated_data.get("deployment_url", "")
+        project.save(update_fields=["deployment_url", "updated_at"])
+        from apps.common.models import AuditLog
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action="project.deployment_url_updated",
+            object_type="project",
+            object_id=str(project.id),
+            metadata={"deployment_url": project.deployment_url},
+        )
+        return Response({"id": project.id, "deployment_url": project.deployment_url})
 
 
 class ProjectTreasuryView(APIView):

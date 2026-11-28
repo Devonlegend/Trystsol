@@ -25,7 +25,9 @@ The largest gaps against the specification are:
 2. **The Jupiter launch and trading modules do not exist.** This is currently
    correct: Gate S has not been satisfied. `docs/GATE_S_REPORT.md` now records the
    investigation and the blockers.
-3. **Project Pulse and Notifications do not exist.**
+3. **Project Pulse v1 exists; notifications do not.** Scheduled observations cover
+   milestones, GitHub, deployment, treasury, token and the on-chain registry.
+   Streaming, alerts and notifications remain missing.
 4. **Proof-of-Build metadata is narrower than the specification**: no
    `deliverables` and no `required_evidence_types` inside the criteria template.
    Evidence now carries a semantic `evidence_type` in addition to its storage
@@ -50,8 +52,8 @@ runs the full backend suite. See §8 and §S1.
 | Compose services | `docker compose ps` | api, web, worker, beat, postgres, redis, indexer up; api healthy |
 | API health | `GET http://localhost:8000/api/health/` | `{"status":"ok","checks":{"database":true,"redis":true}}` |
 | Web availability | `GET http://localhost:3000/` | HTTP 200 |
-| Backend tests (host, CI-equivalent Redis 6379) | `manage.py test` | **99 passed** |
-| Backend tests (Compose API container) | `docker compose exec api python manage.py test` | **99 passed** (34 Proof Engine tests) |
+| Backend tests (host, CI-equivalent Redis 6379) | `manage.py test` | **114 passed** |
+| Backend tests (Compose API container) | `docker compose exec api python manage.py test` | **114 passed** (34 Proof Engine + 14 Pulse tests) |
 | Anchor test count | `grep -c '#[test]'` | 19 tests present (not re-executed) |
 | Indexer build/tests | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
 | Web build | `cd apps/web && npm run build` | passed (TypeScript + 6 routes) |
@@ -151,7 +153,7 @@ Status key: **Implemented**, **Partial**, **Missing**, **Blocked**.
 | 2.5 | On-chain Registry | **Implemented** | 6 PDAs, 17 instructions, 19 tests | unaudited; assigned reviewers max 5; PDA seeds differ from the proposal (documented) |
 | 2.6 | Builder Passport | **Partial** | `apps/passport` | derived read-only; no builder GitHub link, no `BuilderContribution` history |
 | 2.7 | Treasury Transparency | **Partial (D3=B)** | declared wallet, SOL balance, recent signatures | no token balances, allocation, vesting, unlock schedules, transaction rows |
-| 2.8 | Project Pulse | **Missing** | — | no `ProjectMetric`, no scheduled monitoring |
+| 2.8 | Project Pulse | **Partial** | `apps/project_pulse`; 6-hour Celery collection; public API/UI | no streaming, alerts, notifications or project update posts |
 | 3.1 | Jupiter Studio launch | **Blocked** | `docs/GATE_S_REPORT.md` | Gate S not satisfied; no Devnet support documented; Beta |
 | 3.2 | Jupiter Swap / trading | **Missing** | — | no swap client, no Trade tab, no `SwapTransaction` |
 | 4 | Frontend experience | **Partial** | 7 routes, dashboards | no Explore, Proof-of-Build, Builders index, Activity; no project tabs; no Trade |
@@ -260,7 +262,7 @@ Resolution:
 - CI sets `TEST_REDIS_URL=redis://127.0.0.1:6379/15` and runs
   `python manage.py test` — the **full** backend suite.
 
-Verified on 2026-11-28: 99 passed on the host against CI-equivalent Redis and 99
+Verified on 2026-11-28: 114 passed on the host against CI-equivalent Redis and 114
 passed inside the Compose API container. The workflow is green on GitHub (run
 `46185004031`).
 
@@ -321,6 +323,12 @@ remain preconditions for any Mainnet step.
 - `.env` is git-ignored; `.env.example` contains no secrets.
 - `noindex` and a visible Devnet banner.
 
+### S8. RPC API keys in INFO logs — **resolved 2026-11-28**
+
+The live Pulse run showed `httpx` INFO logs printing full RPC URLs, including a
+Helius `api-key` query parameter. The `httpx` and `httpcore` loggers are now pinned
+to `WARNING`, and a regression test asserts it. No key was committed.
+
 ---
 
 ## 7. Data model gaps
@@ -331,7 +339,7 @@ Present: `User`, `Wallet`, `SignInChallenge`, `RefreshToken`, `FounderProfile`,
 `Reviewer`, `ReviewerAssignment`, `ReviewerConflictDeclaration`, `Review`,
 `Dispute`, `GitHubAccount`, `GitHubProofChallenge`, `TokenCache`,
 `BlockchainTransaction`, `ProcessedSignature`, `IndexerCursor`, `SignedIntent`,
-`AuditLog`.
+`ProjectMetric`, `AuditLog`.
 
 Absent or incomplete relative to the specification:
 
@@ -346,7 +354,6 @@ Absent or incomplete relative to the specification:
 | `TreasuryWallet`, `TreasuryTransaction` | not modelled; read on demand |
 | `Token`, `Launch`, `LaunchProviderRecord` | absent |
 | `SwapTransaction` | absent |
-| `ProjectMetric` | absent |
 | `Notification` | absent |
 
 ---
@@ -355,8 +362,8 @@ Absent or incomplete relative to the specification:
 
 | Suite | Status |
 |---|---|
-| Backend (host, CI-equivalent Redis 6379) | **99 passed** on 2026-11-28 |
-| Backend (Compose API container) | **99 passed** on 2026-11-28 |
+| Backend (host, CI-equivalent Redis 6379) | **114 passed** on 2026-11-28 |
+| Backend (Compose API container) | **114 passed** on 2026-11-28 |
 | Backend suite in CI | runs the full suite; not yet executed remotely |
 | Backend CI coverage | all apps (`python manage.py test`) |
 | Anchor | 19 tests present; last recorded pass 2026-11-28 |
@@ -472,6 +479,8 @@ Chain: pending intents, confirm intent, indexer ingest, indexer state.
 Integrations: GitHub challenge/verify/status.
 
 Proof Engine: milestone validation report (GET) and re-run (POST).
+
+Project Pulse: project pulse report (GET) and admin collection queue (POST).
 
 Decision pages: project and token.
 

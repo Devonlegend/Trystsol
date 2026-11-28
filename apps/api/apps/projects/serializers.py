@@ -71,3 +71,7 @@ class ProjectTreasurySerializer(serializers.Serializer):
         except SIWSError as exc:
             raise serializers.ValidationError("Enter a valid base58 Solana address.") from exc
         return value
+
+
+class ProjectDeploymentSerializer(serializers.Serializer):
+    deployment_url = serializers.URLField(required=False, allow_blank=True, max_length=300)

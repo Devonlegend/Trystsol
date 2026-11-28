@@ -6,6 +6,12 @@ from apps.proof_engine.http import FetchError, FetchResponse, _public_ip, safe_g
 
 
 class HttpGuardTests(SimpleTestCase):
+    def test_httpx_logger_does_not_log_request_urls(self):
+        from django.conf import settings
+
+        self.assertEqual(settings.LOGGING["loggers"]["httpx"]["level"], "WARNING")
+        self.assertEqual(settings.LOGGING["loggers"]["httpcore"]["level"], "WARNING")
+
     def test_rejects_non_http_scheme(self):
         with self.assertRaises(FetchError) as caught:
             safe_get("file:///etc/passwd")

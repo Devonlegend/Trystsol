@@ -94,6 +94,14 @@ Results are append-only `EvidenceValidation` records and appear in the reviewer
 dashboard. They are advisory and never change a milestone outcome. See
 `docs/EVIDENCE_VALIDATION.md` and `docs/PROOF_OF_BUILD.md`.
 
+## Project Pulse
+
+Approved projects are observed every six hours: milestone progress, GitHub
+activity, deployment reachability, declared treasury balance, token facts and the
+on-chain registry. Each observation records source, time, data origin and caveats,
+and distinguishes observed facts from unverified founder claims and missing data.
+See `docs/PROJECT_PULSE.md`.
+
 ## Program
 
 ```bash

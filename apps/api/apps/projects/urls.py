@@ -15,5 +15,6 @@ urlpatterns = [
     path("projects/<uuid:project_id>/manage/", views.ManageProjectView.as_view(), name="manage"),
     path("projects/<uuid:project_id>/token/", views.ProjectTokenView.as_view(), name="token"),
     path("projects/<uuid:project_id>/treasury/", views.ProjectTreasuryUpdateView.as_view(), name="treasury-update"),
+    path("projects/<uuid:project_id>/deployment/", views.ProjectDeploymentUpdateView.as_view(), name="deployment-update"),
     path("treasury/<slug:slug>/", views.ProjectTreasuryView.as_view(), name="treasury"),
 ]

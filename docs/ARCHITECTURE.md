@@ -6,6 +6,7 @@
 |---|---|---|
 | Trust | Yes | `apps/api/apps/{accounts,projects,milestones,evidence,reviews}`, `programs/project_registry`, `apps/indexer` |
 | Proof Engine | Yes — deterministic v1 | `apps/api/apps/proof_engine` |
+| Project Pulse | Yes — scheduled v1 | `apps/api/apps/project_pulse` |
 | Intelligence | Yes — read-only | `apps/api/apps/{integrations,decision_pages,passport}` |
 | Launch | No (Phase 6, Gate S) | future provider adapter |
 
@@ -67,6 +68,19 @@ append-only `EvidenceValidation` records.
 - Reports expose checks, source, source URL and timestamps. They never change the
   milestone outcome and are not TrystSol verdicts.
 - No AI, no project-code execution and no sandbox are present in v1.
+
+## Project Pulse
+
+`apps/project_pulse` records append-only observations about approved projects.
+
+- Sources: TrystSol milestones, GitHub, deployment HTTP checks, declared Solana
+  treasury, Jupiter token data and the on-chain project PDA.
+- Statuses distinguish `observed`, `unverified_claim`, `estimated` and `missing`.
+  Missing data is not a negative signal.
+- Celery beat runs collection every six hours; admins can queue one project.
+- Metrics are deduplicated per project/type/hour and never updated.
+- Deployment checks reuse the Proof Engine SSRF guard.
+- No streaming, alerts, ranking or scoring.
 
 ## Intelligence Engine (Phase 4)
 

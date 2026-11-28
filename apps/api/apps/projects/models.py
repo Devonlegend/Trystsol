@@ -59,6 +59,8 @@ class Project(UUIDTimeStampedModel):
     slug = models.SlugField(max_length=140, unique=True, validators=[SLUG_VALIDATOR])
     description = models.TextField()
     website = models.URLField(blank=True)
+    # Optional public deployment URL monitored by Project Pulse.
+    deployment_url = models.URLField(blank=True, max_length=300)
     category = models.ForeignKey(
         ProjectCategory, null=True, blank=True, on_delete=models.SET_NULL, related_name="projects"
     )
