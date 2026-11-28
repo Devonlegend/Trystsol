@@ -8,13 +8,22 @@ export function Notice({ children }: { children: React.ReactNode }) {
 
 export function StatusBadge({ value }: { value: string }) {
   const tone =
-    value === "verified" || value === "approved" || value === "active"
+    value === "verified" ||
+    value === "approved" ||
+    value === "active" ||
+    value === "passed"
       ? "bg-emerald-100 text-emerald-800"
-      : value === "rejected" || value === "suspended"
+      : value === "rejected" ||
+          value === "suspended" ||
+          value === "failed"
         ? "bg-rose-100 text-rose-800"
-        : value === "submitted" || value === "under_review"
+        : value === "submitted" ||
+            value === "under_review" ||
+            value === "pending"
           ? "bg-sky-100 text-sky-800"
-          : "bg-neutral-100 text-neutral-700";
+          : value === "inconclusive" || value === "error"
+            ? "bg-amber-100 text-amber-900"
+            : "bg-neutral-100 text-neutral-700";
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}>
       {value.replaceAll("_", " ")}

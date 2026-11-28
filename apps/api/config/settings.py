@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.decision_pages",
     "apps.passport",
+    "apps.proof_engine",
 ]
 
 MIDDLEWARE = [
@@ -199,6 +200,7 @@ GITHUB_CACHE_TTL = env("GITHUB_CACHE_TTL")
 RPC_FACT_CACHE_TTL = env("RPC_FACT_CACHE_TTL")
 MAINNET_RPC_URL = env("MAINNET_RPC_URL")
 TREASURY_CACHE_TTL = env("TREASURY_CACHE_TTL")
+PROOF_ENGINE_AUTO_VALIDATE = env.bool("PROOF_ENGINE_AUTO_VALIDATE", default=True)
 
 LOGGING = {
     "version": 1,

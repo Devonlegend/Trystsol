@@ -126,6 +126,15 @@ Unique (`signature`,`instruction_index`).
 **integrations_token_cache**: `mint` unique · `name` · `symbol` · `payload` JSONB ·
 `fetched_at` · `source`. Audit of the latest Jupiter snapshot; Redis is the hot cache.
 
+## proof_engine
+
+**proof_engine_validation** (append-only): `evidence` FK · `validator`
+(github/solana/document/deployment) · `status`
+(passed/failed/inconclusive/error/skipped) · `checks` JSONB (list of
+`{key,label,status,detail}`) · `summary` · `source` · `source_url` ·
+`fetched_at` · `dedupe_key` unique · `raw` JSONB · timestamps. `save()` rejects
+updates; `delete()` raises. Re-validation appends a new row.
+
 ## common
 
 **common_audit_log** (append-only): `id` · `actor` · `action` · `object_type` ·
@@ -133,8 +142,7 @@ Unique (`signature`,`instruction_index`).
 
 ## Deliberately absent
 
-`DeveloperProfile`, `ProjectMember`, `EvidenceValidation`, `ReviewRound`,
-`BuilderContribution`, `Token`, `Launch`, `LaunchProviderRecord`,
-`SwapTransaction`, `ProjectMetric`, `Notification`, and dedicated treasury
-transaction/allocation tables. They are tracked in
-`docs/IMPLEMENTATION_ASSESSMENT.md` and arrive with their phases.
+`DeveloperProfile`, `ProjectMember`, `ReviewRound`, `BuilderContribution`,
+`Token`, `Launch`, `LaunchProviderRecord`, `SwapTransaction`, `ProjectMetric`,
+`Notification`, and dedicated treasury transaction/allocation tables. They are
+tracked in `docs/IMPLEMENTATION_ASSESSMENT.md` and arrive with their phases.

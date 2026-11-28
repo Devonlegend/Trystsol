@@ -14,7 +14,7 @@ import binascii
 import logging
 import re
 import time
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import httpx
 from django.conf import settings
@@ -157,3 +157,83 @@ def fetch_file(owner: str, repo: str, path: str) -> str:
         return raw.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise GitHubError("Proof file is not UTF-8 text.") from exc
+
+
+# --- Proof Engine reads ---------------------------------------------------
+# These return selected, display-safe fields only. They are read-only and use the
+# same allowlisted api.github.com host and rate-limit handling as the calls above.
+
+
+def fetch_commit(owner: str, repo: str, ref: str) -> dict:
+    payload = _get(f"/repos/{owner}/{repo}/commits/{ref}")
+    if not isinstance(payload, dict):
+        raise GitHubError("Unexpected GitHub commit response.")
+    commit = payload.get("commit") or {}
+    author = commit.get("author") or {}
+    return {
+        "sha": payload.get("sha"),
+        "html_url": payload.get("html_url"),
+        "message": (commit.get("message") or "").splitlines()[0][:200],
+        "author_login": (payload.get("author") or {}).get("login"),
+        "author_name": author.get("name"),
+        "committed_at": author.get("date"),
+        "parents": len(payload.get("parents") or []),
+    }
+
+
+def fetch_pull_request(owner: str, repo: str, number: int) -> dict:
+    payload = _get(f"/repos/{owner}/{repo}/pulls/{number}")
+    if not isinstance(payload, dict):
+        raise GitHubError("Unexpected GitHub pull request response.")
+    return {
+        "number": payload.get("number"),
+        "title": payload.get("title"),
+        "state": payload.get("state"),
+        "draft": payload.get("draft"),
+        "merged": payload.get("merged"),
+        "merged_at": payload.get("merged_at"),
+        "created_at": payload.get("created_at"),
+        "html_url": payload.get("html_url"),
+        "user_login": (payload.get("user") or {}).get("login"),
+        "base_ref": ((payload.get("base") or {}).get("ref")),
+        "head_ref": ((payload.get("head") or {}).get("ref")),
+    }
+
+
+def fetch_release(owner: str, repo: str, tag: str | None = None) -> dict:
+    path = (
+        f"/repos/{owner}/{repo}/releases/tags/{quote(tag, safe='')}"
+        if tag
+        else f"/repos/{owner}/{repo}/releases/latest"
+    )
+    payload = _get(path)
+    if not isinstance(payload, dict):
+        raise GitHubError("Unexpected GitHub release response.")
+    return {
+        "tag_name": payload.get("tag_name"),
+        "name": payload.get("name"),
+        "draft": payload.get("draft"),
+        "prerelease": payload.get("prerelease"),
+        "published_at": payload.get("published_at"),
+        "created_at": payload.get("created_at"),
+        "html_url": payload.get("html_url"),
+        "assets": len(payload.get("assets") or []),
+    }
+
+
+def fetch_workflow_run(owner: str, repo: str, run_id: int) -> dict:
+    payload = _get(f"/repos/{owner}/{repo}/actions/runs/{run_id}")
+    if not isinstance(payload, dict):
+        raise GitHubError("Unexpected GitHub Actions response.")
+    return {
+        "id": payload.get("id"),
+        "name": payload.get("name"),
+        "status": payload.get("status"),
+        "conclusion": payload.get("conclusion"),
+        "head_sha": payload.get("head_sha"),
+        "event": payload.get("event"),
+        "run_attempt": payload.get("run_attempt"),
+        "created_at": payload.get("created_at"),
+        "updated_at": payload.get("updated_at"),
+        "html_url": payload.get("html_url"),
+    }

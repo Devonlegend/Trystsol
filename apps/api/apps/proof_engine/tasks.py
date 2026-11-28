@@ -1,0 +1,29 @@
+from __future__ import annotations
+
+import logging
+
+from celery import shared_task
+
+from apps.milestones.models import MilestoneSubmission
+
+from . import services
+
+logger = logging.getLogger(__name__)
+
+
+@shared_task
+def validate_submission_task(submission_id: str, force: bool = False) -> dict:
+    submission = MilestoneSubmission.objects.get(pk=submission_id)
+    validations = services.validate_submission(submission, force=force)
+    logger.info(
+        "proof_engine_validated",
+        extra={
+            "submission": str(submission.id),
+            "validations": len(validations),
+            "force": force,
+        },
+    )
+    return {
+        "submission_id": str(submission.id),
+        "validations": [str(item.id) for item in validations],
+    }

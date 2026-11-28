@@ -4,9 +4,10 @@ Proof-of-build for projects launching on Solana. Wallet sign-in, independent
 milestone review, on-chain records on Devnet, and a public page that shows each
 claim with its source and timestamp.
 
-**Status:** Phase 0 vertical slice complete and demonstrated on Devnet. Awaiting
-human approval to start Phase 1. See `docs/PHASE0_REPORT.md` and
-`DEVELOPMENT_STATUS.md`.
+**Status:** Phases 0-5 are complete and demonstrated on Devnet. Reviewer conflict
+declarations and the deterministic Proof Engine v1 are implemented; CI is green.
+Gate S (Jupiter launch provider) remains open and mainnet is out of scope. See
+`DEVELOPMENT_STATUS.md` and `docs/GATE_S_REPORT.md`.
 
 Information only. Not investment advice. No scores, rankings or safety ratings.
 
@@ -78,6 +79,20 @@ domain. It enables HSTS and secure cookies. See `docs/SECURITY.md`.
 
 Configure `JUPITER_API_KEY`, `GITHUB_TOKEN` and `MAINNET_RPC_URL` for production
 limits and reliability. Keys are server-side only.
+
+## Proof Engine
+
+Submissions are checked deterministically after on-chain confirmation:
+
+- GitHub repository/commit/PR/release/Actions checks
+- Solana transaction and program-account checks via server-side RPC
+- PDF/document hash, metadata and text extraction
+- deployment/API reachability and content-type checks
+- strict SSRF guard for user-supplied URLs
+
+Results are append-only `EvidenceValidation` records and appear in the reviewer
+dashboard. They are advisory and never change a milestone outcome. See
+`docs/EVIDENCE_VALIDATION.md` and `docs/PROOF_OF_BUILD.md`.
 
 ## Program
 

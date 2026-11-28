@@ -357,6 +357,21 @@ def _apply_milestone_submit(intent: SignedIntent, *, signature: str, slot: int) 
             "updated_at",
         ]
     )
+    if getattr(settings, "PROOF_ENGINE_AUTO_VALIDATE", True):
+        submission_id = str(submission.id)
+
+        def _enqueue_validation() -> None:
+            try:
+                from apps.proof_engine.tasks import validate_submission_task
+
+                validate_submission_task.delay(submission_id)
+            except Exception:  # a broker outage must not fail a confirmed submission
+                logger.exception(
+                    "proof_engine_enqueue_failed",
+                    extra={"submission": submission_id},
+                )
+
+        transaction.on_commit(_enqueue_validation)
 
 
 def _apply_milestone_verdict(intent: SignedIntent, *, signature: str, slot: int) -> None:

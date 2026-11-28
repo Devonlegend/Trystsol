@@ -2,7 +2,8 @@
 
 **Last updated:** 2026-11-28
 **Current phase:** Phase 0-5 MVP complete on Devnet, with product decisions D1-D5
-recorded. A full specification assessment is recorded in
+recorded and a deterministic Proof Engine v1 (GitHub/Solana/document/deployment
+checks). A full specification assessment is recorded in
 `docs/IMPLEMENTATION_ASSESSMENT.md`; Gate S has been investigated and is **not
 satisfied** (`docs/GATE_S_REPORT.md`). Phase 6 remains blocked.
 **Environment:** Ubuntu 26.04 (native Linux). The Docker Compose stack is the
@@ -36,6 +37,10 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   verdict now requires a declaration and is blocked by a declared conflict), an
   expanded evidence-type taxonomy, the CI Redis fix and full-suite CI. **65 backend
   tests.**
+- **Phase 5.3 — Proof Engine v1.** Deterministic GitHub, Solana, document and
+  deployment validators; append-only `EvidenceValidation`; SSRF-guarded fetcher;
+  Celery auto-run after submission confirmation; reviewer report API and dashboard.
+  **99 backend tests.** AI and sandboxed test execution remain future work.
 
 ## Implemented features
 
@@ -93,6 +98,23 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   basis and no composite score.
 - Dispute filing and admin resolution, published next to the verdict.
 
+### Proof Engine
+- `apps/proof_engine` with append-only `EvidenceValidation` records.
+- GitHub validator: repository, commit, pull request, release and Actions run,
+  with declared-type/URL matching and a commit-before-submission check.
+- Solana validator: transaction existence/success/signers/fee; account existence,
+  owner, executable flag and data length via server-side RPC.
+- Document validator: SSRF-guarded fetch, SHA-256 match, PDF signature, page count,
+  metadata and text extraction; image/video type checks.
+- Deployment validator: reachability, status, content type, non-empty body and JSON
+  requirement for API endpoints.
+- SSRF guard: HTTP(S), public IPs only, ports 80/443, no redirects, timeouts and
+  size caps.
+- Celery auto-run after submission confirmation (`PROOF_ENGINE_AUTO_VALIDATE`), plus
+  admin/assigned-reviewer re-run.
+- Reviewer dashboard shows per-round automated checks; reports are advisory and do
+  not change the milestone outcome.
+
 ### Intelligence Engine
 - Jupiter Token/Price read-only clients with Redis cache, 429 handling and source/
   time/caveat labels.
@@ -123,6 +145,10 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
    until explicitly approved.
 10. Close Gate S: obtain written Jupiter confirmation on Devnet/Testnet support,
     API-key/Beta terms and third-party integrator terms.
+11. Pilot the deterministic Proof Engine on real GitHub/Solana evidence before
+    adding an advisory AI assistant.
+12. Add sandboxed project-test execution, expected-response checks and
+    required-section checks with structured criteria.
 
 ## Known bugs / limitations
 
@@ -133,6 +159,18 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
   tests expect PostgreSQL/Redis on 5433/6380; start `./scripts/dev-services.sh
   start`, or pass Compose URLs (`DATABASE_URL=…:5432`,
   `TEST_REDIS_URL=…:6379/15`). CI uses 6379.
+- **Proof Engine v1 is deterministic only.** No AI assistant, no sandboxed
+  execution of project tests, no expected-response or required-section matching.
+  Reports are advisory and never change a milestone outcome.
+- **Auto-validation needs the Celery worker.** If the broker is unavailable the
+  submission still confirms; enqueue failure is logged and the report stays
+  `pending` until an admin/reviewer re-runs it.
+- **Evidence URLs must be public.** The SSRF guard rejects private addresses,
+  non-80/443 ports and redirects, so private dashboards and authenticated endpoints
+  cannot be validated.
+- **DNS-rebinding residual.** DNS is resolved before the request; a
+  resolve-then-connect pinning transport and an egress-restricted worker remain
+  future hardening.
 - **No browser test of the UI.** The production build and API payload were verified;
   the browser tool was unavailable. Phantom test is pending.
 - **Access token in memory.** An XSS can use it while the tab is open; the refresh
@@ -170,8 +208,9 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 | Date | Command | Result |
 |---|---|---|
 | 2026-11-28 | GitHub Actions run `46185004031` | **green**: api 1m5s, web 33s, indexer 10s, program 8m7s |
-| 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **65 passed** (CI-equivalent) |
-| 2026-11-28 | `docker compose exec api python manage.py test` | **65 passed** |
+| 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **99 passed** (CI-equivalent) |
+| 2026-11-28 | `docker compose exec api python manage.py test` | **99 passed** |
+| 2026-11-28 | `docker compose run --rm migrate` | `proof_engine.0001` applied |
 | 2026-11-28 | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
 | 2026-11-28 | `cd apps/web && npm run build` | passed (TypeScript + 6 routes) |
 | 2026-11-28 | `docker compose run --rm migrate` | `evidence.0002`, `reviews.0003` applied |
@@ -233,6 +272,9 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
   findings and the recommended next three tasks.
 - `docs/GATE_S_REPORT.md` — Jupiter Studio and Swap investigation. Gate S is **not
   satisfied**.
+- `docs/PROOF_OF_BUILD.md` — lifecycle, evidence types, review rules and gaps.
+- `docs/EVIDENCE_VALIDATION.md` — deterministic validators, report shape and the
+  SSRF guard.
 
 ## Open questions for the human
 

@@ -77,6 +77,42 @@ interface AssignmentRow {
   project: { id: string; name: string; slug: string };
 }
 
+interface ValidationCheck {
+  key: string;
+  label: string;
+  status: string;
+  detail: string;
+}
+
+interface ValidationEvidence {
+  evidence_id: string;
+  kind: string;
+  evidence_type: string;
+  uri: string;
+  status: string;
+  validator: string;
+  summary: string;
+  checks: ValidationCheck[];
+  source: string;
+  source_url: string;
+  fetched_at: string | null;
+  validated_at: string | null;
+}
+
+interface ValidationRound {
+  round: number;
+  overall: string;
+  evidence: ValidationEvidence[];
+  notice: string;
+}
+
+interface ValidationReport {
+  milestone_id: string;
+  overall: string;
+  rounds: ValidationRound[];
+  notice: string;
+}
+
 export default function DashboardPage() {
   const { connection } = useConnection();
   const { wallet, publicKey } = useWallet();
@@ -102,6 +138,9 @@ export default function DashboardPage() {
   const [reviewComments, setReviewComments] = useState<Record<string, string>>({});
   const [conflictFlags, setConflictFlags] = useState<Record<string, boolean>>({});
   const [conflictDetails, setConflictDetails] = useState<Record<string, string>>({});
+  const [validationReports, setValidationReports] = useState<
+    Record<string, ValidationReport | null>
+  >({});
   const [disputeResolutions, setDisputeResolutions] = useState<Record<string, string>>({});
 
   const canSign = Boolean(publicKey && wallet?.adapter);
@@ -128,6 +167,22 @@ export default function DashboardPage() {
         "/api/reviewer/assignments/",
       );
       setAssignments(reviewerRows.results);
+      const openAssignments = reviewerRows.results.filter(
+        (row) => row.status === "submitted" || row.status === "under_review",
+      );
+      const reportEntries = await Promise.all(
+        openAssignments.map(async (row) => {
+          try {
+            const report = await apiFetch<ValidationReport>(
+              `/api/milestones/${row.milestone_id}/validation/`,
+            );
+            return [row.milestone_id, report] as const;
+          } catch {
+            return [row.milestone_id, null] as const;
+          }
+        }),
+      );
+      setValidationReports(Object.fromEntries(reportEntries));
       const criteriaRows = await apiFetch<{ results: CriteriaRow[] }>("/api/criteria/");
       setCriteria(criteriaRows.results);
     } catch (caught) {
@@ -136,6 +191,17 @@ export default function DashboardPage() {
       setLoading(false);
     }
   }, [user]);
+
+  const refreshValidation = useCallback(async (milestoneId: string) => {
+    try {
+      const report = await apiFetch<ValidationReport>(
+        `/api/milestones/${milestoneId}/validation/`,
+      );
+      setValidationReports((current) => ({ ...current, [milestoneId]: report }));
+    } catch {
+      // The report is optional UI; a failed refresh keeps the previous one.
+    }
+  }, []);
 
   useEffect(() => {
     void load();
@@ -722,6 +788,101 @@ export default function DashboardPage() {
                   </button>
                   </div>
                 </div>
+              ) : null}
+              {validationReports[assignment.milestone_id] ? (
+                <div className="mt-3 rounded border border-neutral-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">Automated validation</p>
+                    <StatusBadge
+                      value={validationReports[assignment.milestone_id]!.overall}
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {validationReports[assignment.milestone_id]!.notice}
+                  </p>
+                  {validationReports[assignment.milestone_id]!.rounds.map((round) => (
+                    <div key={round.round} className="mt-2 space-y-2">
+                      <p className="text-xs font-medium">
+                        Round {round.round} · {round.overall}
+                      </p>
+                      {round.evidence.map((item) => (
+                        <div
+                          key={item.evidence_id}
+                          className="rounded border border-neutral-200 p-2 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="uppercase text-neutral-500">
+                              {item.evidence_type}
+                            </span>
+                            <StatusBadge value={item.status} />
+                            {item.validator ? (
+                              <span className="text-neutral-500">{item.validator}</span>
+                            ) : null}
+                          </div>
+                          <a
+                            href={item.uri}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 block break-all underline"
+                          >
+                            {item.uri}
+                          </a>
+                          {item.summary ? (
+                            <p className="mt-1 text-neutral-600">{item.summary}</p>
+                          ) : null}
+                          {item.checks.length > 0 ? (
+                            <ul className="mt-1 space-y-0.5 text-neutral-600">
+                              {item.checks.map((check) => (
+                                <li key={check.key}>
+                                  <span
+                                    className={
+                                      check.status === "failed"
+                                        ? "text-rose-700"
+                                        : check.status === "passed"
+                                          ? "text-emerald-700"
+                                          : ""
+                                    }
+                                  >
+                                    {check.status}
+                                  </span>{" "}
+                                  {check.label}
+                                  {check.detail ? ` — ${check.detail}` : ""}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                  {assignment.status === "submitted" ||
+                  assignment.status === "under_review" ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void run(async () => {
+                          await apiFetch(
+                            `/api/milestones/${assignment.milestone_id}/validation/`,
+                            { method: "POST" },
+                          );
+                          setMessage("Validation queued. Refreshing in a moment.");
+                          setTimeout(
+                            () => void refreshValidation(assignment.milestone_id),
+                            3000,
+                          );
+                        })
+                      }
+                      className="mt-2 rounded border border-neutral-300 px-3 py-1.5 text-sm"
+                    >
+                      Run checks again
+                    </button>
+                  ) : null}
+                </div>
+              ) : assignment.status === "submitted" ||
+                assignment.status === "under_review" ? (
+                <p className="mt-3 text-xs text-neutral-500">
+                  Automated validation has not run for this round.
+                </p>
               ) : null}
             </div>
           ))}

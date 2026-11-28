@@ -118,14 +118,17 @@ Devnet only. No real-money flows. The program is unaudited.
 2. **Admin hot key.** The Devnet registry admin is a local keypair
    (`~/.config/solana/id.json`). It is not a multisig. Mainnet is out of scope, and
    the admin must become a multisig first.
-4. **Rate limiting is auth-only.** General API endpoints rely on the PaaS/WAF;
-   add per-user limits in Phase 5.
+4. **Rate limiting is application-level.** Auth endpoints are 20/min/IP; general
+   DRF throttles are 60/min anonymous and 240/min authenticated. Edge/WAF rate
+   limiting is still recommended before a public launch.
 5. **No evidence upload pipeline.** Phase 3 must add type allowlist, size caps,
    malware scanning, separate-origin downloads, and no inline HTML/SVG.
-6. **No SSRF surface yet.** Phase 4 fetches GitHub/Jupiter only from allowlisted
-   hosts, never arbitrary user URLs. If a user-supplied URL is ever fetched,
-   implement resolve-then-connect checks, private-range blocking, redirect/size/
-   time caps, and an egress-restricted worker.
+6. **SSRF guard is implemented, with residual DNS-rebinding risk.** The Proof
+   Engine fetches user-supplied evidence only over HTTP(S), only public IPs, only
+   ports 80/443, without redirects, with timeouts and size caps. DNS is resolved
+   before the request, so a rebinding race remains theoretically possible; a future
+   hardening step is resolve-then-connect pinning and an egress-restricted worker.
+   The engine does not execute project code or tests.
 7. **Indexer snapshot endpoint trusts account snapshots.** It is authenticated by
    a shared secret and only writes `chain_*` fields, but a compromised worker could
    lie about chain state. Reconciliation against RPC is a Phase 5 hardening item.

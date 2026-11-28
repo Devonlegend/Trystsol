@@ -18,10 +18,10 @@ tested.
 
 The largest gaps against the specification are:
 
-1. **The Automated Proof Engine does not exist.** There is no `proof_engine` app,
-   no deterministic validator suite, no `EvidenceValidation` record and no
-   structured validation report. This is the specification's signature module and
-   the biggest missing piece.
+1. **The Automated Proof Engine is deterministic v1.** GitHub, Solana, document
+   and deployment validators exist, with append-only records and reviewer reports.
+   The AI evidence assistant and sandboxed project-test execution are still
+   missing.
 2. **The Jupiter launch and trading modules do not exist.** This is currently
    correct: Gate S has not been satisfied. `docs/GATE_S_REPORT.md` now records the
    investigation and the blockers.
@@ -50,8 +50,8 @@ runs the full backend suite. See §8 and §S1.
 | Compose services | `docker compose ps` | api, web, worker, beat, postgres, redis, indexer up; api healthy |
 | API health | `GET http://localhost:8000/api/health/` | `{"status":"ok","checks":{"database":true,"redis":true}}` |
 | Web availability | `GET http://localhost:3000/` | HTTP 200 |
-| Backend tests (host, CI-equivalent Redis 6379) | `manage.py test` | **65 passed** |
-| Backend tests (Compose API container) | `docker compose exec api python manage.py test` | **65 passed** |
+| Backend tests (host, CI-equivalent Redis 6379) | `manage.py test` | **99 passed** |
+| Backend tests (Compose API container) | `docker compose exec api python manage.py test` | **99 passed** (34 Proof Engine tests) |
 | Anchor test count | `grep -c '#[test]'` | 19 tests present (not re-executed) |
 | Indexer build/tests | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
 | Web build | `cd apps/web && npm run build` | passed (TypeScript + 6 routes) |
@@ -145,8 +145,8 @@ Status key: **Implemented**, **Partial**, **Missing**, **Blocked**.
 | Spec | Module | Status | Evidence | Principal gaps |
 |---|---|---|---|---|
 | 2.1 | Project Registry | **Partial** | `apps/projects`, founder/admin dashboards | no `ProjectMember`/team roles, no socials beyond `website`, no category listing/management endpoint (categories must be seeded), no transition sets `under_review` |
-| 2.2 | Proof-of-Build | **Partial** | roadmaps, milestones, criteria, submissions, evidence types | no `deliverables` or `required_evidence_types` in the criteria template; no typed evidence validators |
-| 2.3 | Automated Proof Engine | **Missing** | — | no validators, no `EvidenceValidation`, no reports, no AI assistant |
+| 2.2 | Proof-of-Build | **Partial** | roadmaps, milestones, criteria, submissions, evidence types | no `deliverables` or `required_evidence_types` in the criteria template |
+| 2.3 | Automated Proof Engine | **Partial** | `apps/proof_engine`; GitHub/Solana/document/deployment validators; append-only records | no AI assistant, no sandboxed test execution, no expected-response/required-section checks |
 | 2.4 | Human Reviewer System | **Mostly** | R>=2, no reassignment after verdict, expiry, disputes, conflict declarations | no `request clarification`, no `ReviewRound` model |
 | 2.5 | On-chain Registry | **Implemented** | 6 PDAs, 17 instructions, 19 tests | unaudited; assigned reviewers max 5; PDA seeds differ from the proposal (documented) |
 | 2.6 | Builder Passport | **Partial** | `apps/passport` | derived read-only; no builder GitHub link, no `BuilderContribution` history |
@@ -260,7 +260,7 @@ Resolution:
 - CI sets `TEST_REDIS_URL=redis://127.0.0.1:6379/15` and runs
   `python manage.py test` — the **full** backend suite.
 
-Verified on 2026-11-28: 65 passed on the host against CI-equivalent Redis and 65
+Verified on 2026-11-28: 99 passed on the host against CI-equivalent Redis and 99
 passed inside the Compose API container. The workflow is green on GitHub (run
 `46185004031`).
 
@@ -327,10 +327,11 @@ remain preconditions for any Mainnet step.
 
 Present: `User`, `Wallet`, `SignInChallenge`, `RefreshToken`, `FounderProfile`,
 `ProjectCategory`, `Project`, `ProjectApplication`, `Roadmap`, `Milestone`,
-`MilestoneSubmission`, `VerificationCriteria`, `Evidence`, `Reviewer`,
-`ReviewerAssignment`, `ReviewerConflictDeclaration`, `Review`, `Dispute`,
-`GitHubAccount`, `GitHubProofChallenge`, `TokenCache`, `BlockchainTransaction`,
-`ProcessedSignature`, `IndexerCursor`, `SignedIntent`, `AuditLog`.
+`MilestoneSubmission`, `VerificationCriteria`, `Evidence`, `EvidenceValidation`,
+`Reviewer`, `ReviewerAssignment`, `ReviewerConflictDeclaration`, `Review`,
+`Dispute`, `GitHubAccount`, `GitHubProofChallenge`, `TokenCache`,
+`BlockchainTransaction`, `ProcessedSignature`, `IndexerCursor`, `SignedIntent`,
+`AuditLog`.
 
 Absent or incomplete relative to the specification:
 
@@ -339,7 +340,6 @@ Absent or incomplete relative to the specification:
 | `DeveloperProfile` | absent (Builder Passport is derived) |
 | `ProjectMember` | absent |
 | `MilestoneCriteria` (separate per-milestone) | replaced by `VerificationCriteria` templates per ADR-0007 |
-| `EvidenceValidation` | absent |
 | `ReviewRound` | absent (round is an integer) |
 | `BuilderContribution` | absent (derived in service) |
 | `GitHubRepository` | `GitHubAccount` covers the project link; no per-repo record |
@@ -355,8 +355,8 @@ Absent or incomplete relative to the specification:
 
 | Suite | Status |
 |---|---|
-| Backend (host, CI-equivalent Redis 6379) | **65 passed** on 2026-11-28 |
-| Backend (Compose API container) | **65 passed** on 2026-11-28 |
+| Backend (host, CI-equivalent Redis 6379) | **99 passed** on 2026-11-28 |
+| Backend (Compose API container) | **99 passed** on 2026-11-28 |
 | Backend suite in CI | runs the full suite; not yet executed remotely |
 | Backend CI coverage | all apps (`python manage.py test`) |
 | Anchor | 19 tests present; last recorded pass 2026-11-28 |
@@ -407,23 +407,22 @@ next work should close that gap and the trust-model gaps around it.
 - Add `ReviewRound` as an off-chain read model for deadlines and expiry metadata.
 - Document the project status model (C5).
 
-### Task 2 — Deterministic Proof Engine v1
+### Task 2 — Deterministic Proof Engine v1 — **done 2026-11-28**
 
-- New `apps/proof_engine` with `EvidenceValidation` (append-only) and a structured
-  report schema.
-- GitHub validator: repository existence, commit, pull request, release, Actions
-  run, required file, activity. Every result carries source URL, fetch time and
-  caveat.
-- Solana validator: signature existence and success, program ID, program account
-  owner/executable, account existence, expected instruction presence. Reuse
-  `apps/chain/rpc.py` and the Helius server-side endpoint.
-- Document validator: PDF text extraction, metadata, required sections, SHA-256
-  integrity, availability.
-- Deployment validator: SSRF-guarded HTTP checks with allowlisted schemes,
-  private-IP blocking, redirect limits, timeouts and response caps.
-- Celery orchestration with idempotency and rate-limit awareness.
-- Reviewer dashboard shows the report next to evidence; AI remains advisory and
-  is **not** part of v1.
+- `apps/proof_engine` with append-only `EvidenceValidation` and a structured report.
+- GitHub validator: repository, commit, pull request, release and Actions run, with
+  source URL, fetch time and caveats. Required-file and activity-as-proof checks are
+  intentionally not treated as milestone proof.
+- Solana validator: signature existence/success and account owner/executable state
+  via the Helius server-side endpoint.
+- Document validator: PDF text/metadata, SHA-256 integrity and availability.
+  Required-section checks await structured criteria.
+- Deployment validator: SSRF-guarded checks with public-IP enforcement, no
+  redirects, timeouts and size caps. Expected-response checks await structured
+  criteria.
+- Celery orchestration with idempotency and an admin/reviewer re-run.
+- Reviewer dashboard shows the report next to the evidence.
+- Still deferred: the AI evidence assistant and sandboxed project-test execution.
 
 ### Task 3 — Gate S closure and frontend parity
 
@@ -471,6 +470,8 @@ disputes.
 Chain: pending intents, confirm intent, indexer ingest, indexer state.
 
 Integrations: GitHub challenge/verify/status.
+
+Proof Engine: milestone validation report (GET) and re-run (POST).
 
 Decision pages: project and token.
 

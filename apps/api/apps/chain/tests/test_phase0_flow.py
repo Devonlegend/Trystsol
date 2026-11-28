@@ -20,6 +20,7 @@ TEST_SETTINGS = dict(
     SIWS_DOMAIN="localhost:3000",
     SIWS_URI="http://localhost:3000",
     SIWS_CHAIN_ID="devnet",
+    PROOF_ENGINE_AUTO_VALIDATE=False,
 )
 
 CRITERIA_HASH = "c" * 64

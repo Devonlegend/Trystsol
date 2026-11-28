@@ -1,12 +1,13 @@
-# Architecture — Phase 0
+# Architecture
 
 ## Engines
 
-| Engine | Present in Phase 0 | Code |
+| Engine | Present | Code |
 |---|---|---|
 | Trust | Yes | `apps/api/apps/{accounts,projects,milestones,evidence,reviews}`, `programs/project_registry`, `apps/indexer` |
-| Intelligence | No (Phase 4) | future `apps/api/apps/integrations`, `decision_pages` |
-| Launch | No (Phase 6, Gate S) | future `apps/api/apps/launch` behind `LaunchProvider` |
+| Proof Engine | Yes — deterministic v1 | `apps/api/apps/proof_engine` |
+| Intelligence | Yes — read-only | `apps/api/apps/{integrations,decision_pages,passport}` |
+| Launch | No (Phase 6, Gate S) | future provider adapter |
 
 Nothing in Trust imports Launch code. The Launch Engine does not exist yet.
 
@@ -50,6 +51,22 @@ Wallet (Phantom)                Next.js                    Django API           
   Drafts and `R < 2` milestones are excluded; no weighting or composite score.
 - Disputes are off-chain, append-only in their reason, and resolved by an admin; the
   on-chain verdict is never altered.
+
+## Proof Engine (v1)
+
+`apps/proof_engine` performs deterministic checks on submitted evidence and stores
+append-only `EvidenceValidation` records.
+
+- Dispatch by `evidence_type`: GitHub, Solana, document, deployment.
+- GitHub checks use the allowlisted `api.github.com` client. Solana checks use the
+  server-side RPC. Document and deployment checks use an SSRF-guarded HTTP fetcher
+  (public IPs, ports 80/443, no redirects, timeouts and size caps).
+- A confirmation of a milestone submission enqueues a Celery task via
+  `transaction.on_commit`; admins and assigned reviewers can queue a re-run through
+  the API.
+- Reports expose checks, source, source URL and timestamps. They never change the
+  milestone outcome and are not TrystSol verdicts.
+- No AI, no project-code execution and no sandbox are present in v1.
 
 ## Intelligence Engine (Phase 4)
 

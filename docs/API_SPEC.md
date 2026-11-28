@@ -64,6 +64,19 @@ A verdict cannot be prepared until the reviewer has declared, for the current
 round, that no conflict exists. The declaration is recorded append-only and is
 linked to the resulting `Review` when the transaction confirms.
 
+## Proof Engine
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/milestones/<id>/validation/` | admin, project founder, assigned reviewer | append-only validation report for every round; each evidence item has `status`, `validator`, `checks`, `source`, `source_url` and timestamps |
+| POST | `/api/milestones/<id>/validation/` | admin or assigned reviewer | queues a fresh run for every round and returns `202`; the report is refreshable |
+
+Validation runs automatically after a submission is confirmed on-chain unless
+`PROOF_ENGINE_AUTO_VALIDATE=false`. Statuses are `passed`, `failed`,
+`inconclusive`, `error`, `skipped` and `pending` (no run yet). These are objective
+observations, not TrystSol verdicts, and they never change the milestone outcome.
+See `docs/EVIDENCE_VALIDATION.md`.
+
 ## Decision pages and integrations
 
 | Method | Path | Auth | Notes |
