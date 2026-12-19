@@ -30,11 +30,28 @@ OpenAPI schema: `GET /api/schema/` (drf-spectacular).
 | POST | `/api/projects/<id>/submit/` | founder owner | draft/rejected → submitted |
 | POST | `/api/projects/<id>/decision/` | admin | `{decision: approve|reject, notes}`; approval returns a `project.register` intent. After it confirms, the API creates a `project.accept_authority` intent for the founder. |
 | GET | `/api/criteria/` | bearer | active, admin-published criteria templates |
-| POST | `/api/admin/criteria/` | admin | `{version, criteria_hash, criteria_uri}`; returns a `criteria.publish` intent |
+| POST | `/api/admin/criteria/` | admin | `{version, criteria_hash, criteria_uri}` or `{version, criteria_uri, spec}`; a structured `spec` derives the canonical `criteria_hash`; returns a `criteria.publish` intent |
 | GET | `/api/admin/projects/` | admin | optional `?status=` |
 | GET | `/api/founders/projects/` | bearer | own projects with milestone summaries |
 | GET | `/api/projects/<id>/manage/` | owner/admin | includes drafts and chain state |
 | GET/PUT | `/api/founders/me/` | bearer | founder profile |
+
+## Token launches (Devnet pilot)
+
+The server builds unsigned launch transactions; the founder signs. Gate S is
+unchanged and mainnet is out of scope. See `docs/LAUNCH_ADAPTER.md`.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET/POST | `/api/projects/<id>/launches/` | founder owner (GET also admin) | create `{name, symbol, uri, description?, base_mint?, config_address?}`; `base_mint` is the client-generated mint public key |
+| GET | `/api/launches/<id>/` | founder owner/admin | launch status and unsigned transaction |
+| POST | `/api/launches/<id>/build/` | founder owner | builds an unsigned Meteora DBC pool transaction; returns `unsigned_transaction`, `blockhash`, `required_signers`, `base_mint`, `config_address`, `pool_address` |
+| POST | `/api/launches/<id>/submit/` | founder owner | `{signed_transactions: [base64]}`; sends and confirms |
+| GET | `/api/launches/<id>/status/` | founder owner/admin | reads pool state and marks a found pool `confirmed` |
+
+On confirmation the API sets `project.devnet_token_mint` (the latest confirmed
+launch mint). The project manage/public payload includes `devnet_token_mint` and
+`devnet_launch`. The existing `token_mint` field remains Mainnet-only.
 
 ## Milestones
 
@@ -44,7 +61,9 @@ OpenAPI schema: `GET /api/schema/` (drf-spectacular).
 | PATCH | `/api/roadmaps/<id>/` | founder owner | update title/description/order |
 | POST | `/api/projects/<id>/milestones/` | founder whose authority was accepted | `{title, description, deadline, required_approvals>=2, criteria_id}`; returns `milestone.create` intent. Criteria come from the admin-published template. |
 | POST | `/api/milestones/<id>/assign/` | admin | `{reviewer_ids, required_approvals}` with `2 <= R <= N`; returns `milestone.assign` intent |
-| POST | `/api/milestones/<id>/submit/` | founder owner | `{evidence: [{kind, evidence_type?, uri, sha256, content_type?, size_bytes?}]}` (1-10 items); `evidence_type` defaults from `kind`; the first item is written on-chain; criteria cannot be supplied; returns `milestone.submit` intent |
+| POST | `/api/evidence/milestones/<id>/upload/` | founder owner | multipart `{file, evidence_type?}`; max 25 MiB; content is sniffed (PDF, raster image, MP4/WebM/MOV, text, JSON, ZIP); returns `upload` with `id`, `uri`, `sha256`, `content_type`, `size_bytes` and `evidence_type` |
+| GET | `/api/evidence/u/<upload_id>/` | public after attachment; uploader/admin while staged | serves the stored file with `nosniff` and a sandbox CSP; staged uploads are private |
+| POST | `/api/milestones/<id>/submit/` | founder owner | `{evidence: [{kind, evidence_type?, uri, sha256, content_type?, size_bytes?}]}` or `{kind:"file", upload_id}` (1-10 items); `evidence_type` defaults from `kind`; the first item is written on-chain; criteria cannot be supplied; returns `milestone.submit` intent |
 | POST | `/api/milestones/<id>/expire/` | admin | expires a stuck Submitted/UnderReview round; returns `milestone.expire` intent |
 | POST | `/api/reviews/<id>/disputes/` | authenticated | `{reason}` (min 20 chars); one open dispute per user per verdict |
 | POST | `/api/disputes/<id>/resolve/` | admin | `{status: upheld|rejected, resolution}` |
@@ -54,7 +73,7 @@ OpenAPI schema: `GET /api/schema/` (drf-spectacular).
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/api/admin/reviewers/` | admin | registry, including on-chain status |
-| POST | `/api/admin/reviewers/` | admin | `{wallet_address}`; user must have signed in; returns `reviewer.add` intent |
+| POST | `/api/admin/reviewers/` | admin | `{wallet_address, is_automated?}`; user must have signed in; returns `reviewer.add` intent |
 | POST | `/api/admin/reviewers/<id>/deactivate/` | admin | returns `reviewer.deactivate` intent |
 | POST | `/api/milestones/<id>/conflict-declaration/` | assigned reviewer | `{has_conflict, details?}`; append-only, one per reviewer per round; `details` required when `has_conflict=true` |
 | POST | `/api/milestones/<id>/review/` | reviewer | `{decision: verify|reject, comment}`; requires a conflict declaration for the current round; a declared conflict blocks the verdict; returns `milestone.verdict` intent |
@@ -70,6 +89,10 @@ linked to the resulting `Review` when the transaction confirms.
 |---|---|---|---|
 | GET | `/api/milestones/<id>/validation/` | admin, project founder, assigned reviewer | append-only validation report for every round; each evidence item has `status`, `validator`, `checks`, `source`, `source_url` and timestamps |
 | POST | `/api/milestones/<id>/validation/` | admin or assigned reviewer | queues a fresh run for every round and returns `202`; the report is refreshable |
+| GET | `/api/milestones/<id>/criteria-evaluation/` | admin, project founder, assigned reviewer | shadow structured-criteria evaluation per round, with per-predicate observations and a machine-versus-human comparison |
+| POST | `/api/milestones/<id>/criteria-evaluation/` | admin or assigned reviewer | queues a fresh shadow evaluation for every round and returns `202`; it does not change the milestone outcome |
+| GET | `/api/milestones/<id>/automation/` | admin or project founder | current automation mode and available modes |
+| POST | `/api/milestones/<id>/automation/` | admin | `{mode: human|shadow|auto}`; only `auto` permits automated attestors to prepare verdicts |
 
 Validation runs automatically after a submission is confirmed on-chain unless
 `PROOF_ENGINE_AUTO_VALIDATE=false`. Statuses are `passed`, `failed`,
@@ -90,6 +113,13 @@ See `docs/EVIDENCE_VALIDATION.md`.
 | GET | `/api/projects/<slug>/pulse/` | public | latest observation per metric type with source, time, status and caveats; overall status is `pending`, `missing`, `partial` or `observed` |
 | POST | `/api/projects/<slug>/pulse/` | admin | queue a fresh pulse collection for one project |
 | GET | `/api/treasury/<slug>/` | public | declared wallet SOL balance + recent transactions, source/time/caveats; no custody or valuation |
+| POST/GET | `/api/preflight/` | public | Devnet launch pre-flight: `{chain: devnet, mint?, wallet?, transaction?, project?}`; returns sourced checks with `no_issue_observed`/`attention`/`unknown`/`not_applicable` and declared wallet labels; no score, no signing |
+| GET/POST | `/api/preflight/projects/<id>/wallet-labels/` | founder/admin | published labels and proposals; POST creates a pending label proposal |
+| POST | `/api/preflight/proposals/<id>/decision/` | admin | `{decision: approve|reject, note?}`; approval creates an append-only `WalletLabel` |
+| GET/POST | `/api/preflight/projects/<id>/tokenomics/` | founder/admin | approved plan and pending plans; POST submits buckets, vesting and total supply for review |
+| POST | `/api/preflight/tokenomics/<id>/decision/` | admin | `{decision: approve|reject, note?}`; approval makes the plan active and supersedes the previous one |
+| GET | `/api/preflight/admin/wallet-label-proposals/` | admin | moderation queue across projects; optional `?status=pending|approved|rejected|all` (default pending) |
+| GET | `/api/preflight/admin/tokenomics-plans/` | admin | moderation queue across projects; optional `?status=pending|approved|rejected|all` (default pending) |
 | POST | `/api/integrations/github/challenge/` | founder/admin | `{project_id, repo_url}`; returns the proof message and `.trystsol/proof.json` instructions |
 | POST | `/api/integrations/github/verify/` | founder/admin | `{challenge_id}`; fetches the committed proof file and verifies it |
 | GET | `/api/integrations/github/<project_id>/` | founder/admin | linked repo status |

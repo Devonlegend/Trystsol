@@ -17,11 +17,11 @@ export interface FactSection {
 
 function renderValue(value: unknown) {
   if (value === null || value === undefined) {
-    return <span className="text-neutral-500">Not available</span>;
+    return <span className="text-zinc-500">Not available</span>;
   }
   if (typeof value === "object") {
     return (
-      <pre className="mt-1 overflow-x-auto rounded bg-neutral-50 p-2 text-xs text-neutral-700">
+      <pre className="mt-1 overflow-x-auto rounded bg-zinc-900/[0.04] dark:bg-white/[0.03] p-2 text-xs text-zinc-700 dark:text-zinc-300">
         {JSON.stringify(value, null, 2)}
       </pre>
     );
@@ -35,7 +35,7 @@ function renderValue(value: unknown) {
 export function AutomatedFacts({ sections }: { sections: FactSection[] }) {
   if (sections.length === 0) {
     return (
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
         No automated facts are attached to this project or token yet.
       </p>
     );
@@ -43,27 +43,27 @@ export function AutomatedFacts({ sections }: { sections: FactSection[] }) {
   return (
     <div className="space-y-4">
       {sections.map((section) => (
-        <div key={section.id} className="rounded-lg border border-neutral-200 bg-white p-5">
+        <div key={section.id} className="rounded-lg border border-zinc-900/[0.12] dark:border-white/10 bg-zinc-900/[0.04] dark:bg-white/[0.03] p-5">
           <h3 className="text-lg font-semibold">{section.title}</h3>
-          <p className="text-xs uppercase tracking-wide text-neutral-500">
+          <p className="text-xs uppercase tracking-wide text-zinc-500">
             Automated facts · no human review by TrystSol
           </p>
           <div className="mt-3 space-y-3">
             {section.facts.map((fact) => (
-              <div key={fact.key} className="border-t border-neutral-100 pt-3 text-sm">
+              <div key={fact.key} className="border-t border-zinc-900/[0.08] dark:border-white/[0.06] pt-3 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium">{fact.label}</span>
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-zinc-500">
                     {new Date(fact.fetched_at).toLocaleString()}
                   </span>
                 </div>
                 <div className="mt-1">{renderValue(fact.value)}</div>
-                <p className="mt-1 text-xs text-neutral-600">{fact.caveat}</p>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{fact.caveat}</p>
                 <a
                   href={fact.source_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-sky-700 underline"
+                  className="text-xs text-cyan-600 dark:text-cyan-400 underline"
                 >
                   Source: {fact.source}
                 </a>

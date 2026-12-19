@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: trystsol
       POSTGRES_DB: trystsol
     ports:
-      - "5432:5432"
+      # Host 5432 is used by the system PostgreSQL; keep Compose on 5434 so both can run.
+      - "127.0.0.1:5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -50,6 +51,23 @@ services:
         condition: service_healthy
     restart: "no"
 
+  launch-bridge:
+    build: ./apps/launch-bridge
+    restart: unless-stopped
+    environment:
+      PORT: 8790
+    ports:
+      - "8790:8790"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:8790/capabilities',{method:'POST'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   api:
     build: ./apps/api
     env_file: .env
@@ -60,13 +78,17 @@ services:
       CORS_ALLOWED_ORIGINS: http://localhost:3000
       SIWS_DOMAIN: localhost:3000
       SIWS_URI: http://localhost:3000
+      LAUNCH_BRIDGE_URL: http://launch-bridge:8790
     ports:
       - "8000:8000"
     volumes:
       - staticfiles:/app/staticfiles
+      - media:/app/media
     depends_on:
       migrate:
         condition: service_completed_successfully
+      launch-bridge:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/health/ >/dev/null"]
       interval: 10s
@@ -81,6 +103,8 @@ services:
     environment:
       DATABASE_URL: postgres://trystsol:trystsol@postgres:5432/trystsol
       REDIS_URL: redis://redis:6379/0
+    volumes:
+      - media:/app/media
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -131,3 +155,4 @@ volumes:
   pgdata:
   redisdata:
   staticfiles:
+  media:

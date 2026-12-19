@@ -190,6 +190,27 @@ content is treated as untrusted data; it is never executed.
 
 The engine does **not** run project code, tests or containers in v1.
 
+### 5.1 Stored uploads
+
+A founder may upload evidence bytes to
+`POST /api/evidence/milestones/<id>/upload/` (multipart `file`, optional
+`evidence_type`). The upload is stored under `MEDIA_ROOT/evidence/<uuid><ext>`:
+
+- maximum 25 MiB; empty files are rejected;
+- the content type is sniffed from magic bytes, never trusted from the client:
+  PDF, PNG/JPEG/GIF/WebP, MP4/WebM/MOV, UTF-8 text/JSON, or ZIP;
+- SHA-256 is computed server-side and stored;
+- the original filename is sanitised for display only and never used on disk;
+- staged uploads are visible only to the uploader or an admin; once attached to a
+  confirmed submission the file is public at `/api/evidence/u/<upload_id>/`;
+- file responses set `X-Content-Type-Options: nosniff` and a sandbox CSP; only
+  PDFs and raster images/videos are served inline, everything else is an
+  attachment.
+
+Deterministic validation reads stored uploads directly instead of fetching a URL,
+and applies the same hash, PDF, media-type and text checks. The submission's
+`Evidence.upload` FK links the attached file to its staged upload.
+
 ---
 
 ## 6. Report
@@ -211,6 +232,7 @@ The engine does **not** run project code, tests or containers in v1.
           "kind": "repo",
           "evidence_type": "github_repository",
           "uri": "https://github.com/example/orbit",
+          "filename": "",
           "sha256": "...",
           "status": "passed",
           "validator": "github",
@@ -263,3 +285,176 @@ review safer today.
 - idempotency, forced re-runs, append-only behaviour and pending reports
 
 All tests use mocks; no external network calls are made.
+
+---
+
+## 9. Structured criteria evaluation (shadow mode, v2 slice 1)
+
+V1 validates evidence in isolation. That is not enough to decide whether a
+milestone was met, because the acceptance criteria are still a hash and a URI.
+The first slice of v2 lets a criteria template carry a machine-readable `spec`
+and evaluates it deterministically.
+
+### 9.1 Spec shape
+
+```json
+{
+  "schema": 1,
+  "deliverables": [
+    {
+      "id": "contracts",
+      "label": "Contracts deployed to Devnet",
+      "required": true,
+      "evidence_types": ["solana_transaction", "solana_program_id"],
+      "predicates": [
+        {"type": "solana.transaction_success", "evidence_type": "solana_transaction"},
+        {"type": "solana.account_executable", "evidence_type": "solana_program_id"}
+      ]
+    }
+  ]
+}
+```
+
+- The spec is normalised (defaults filled) and hashed canonically. The admin
+  publishes the template with `spec`; the derived `criteria_hash` is committed
+  on-chain. A milestone copies both `criteria_spec` and `criteria_hash` at
+  creation, so the evaluated rule cannot drift from the on-chain commitment.
+- Legacy criteria without a `spec` keep the v1 human-only behaviour.
+
+### 9.2 Binding and recommendation
+
+- A deliverable is evaluated against submitted evidence whose `evidence_type` is
+  in `evidence_types` (or all evidence when absent).
+- A predicate may narrow the set with its own `evidence_type`.
+- A predicate passes when at least one bound evidence item satisfies it.
+  `error`/`inconclusive` is preferred over a definitive `failed`, so a transient
+  source outage never becomes a rejection.
+- A deliverable passes only when every predicate passes. Any failed predicate
+  makes it fail.
+- Recommendation: `verify` when every required deliverable passes, `reject` when
+  any required deliverable fails, otherwise `inconclusive`.
+
+### 9.3 Predicates (schema 1)
+
+| Family | Predicates |
+|---|---|
+| Evidence | `evidence.present`, `evidence.type_is`, `evidence.uri_regex`, `evidence.hash_equals` |
+| GitHub | `github.exists`, `github.pr_merged`, `github.actions_success`, `github.commit_before_submission`, `github.release_published` |
+| Solana | `solana.transaction_success`, `solana.account_executable`, `solana.account_owner_is`, `solana.signer_is` |
+| HTTP | `http.status_equals`, `http.status_2xx`, `http.content_type_in`, `http.json_path_equals`, `http.body_contains` |
+| Document | `document.hash_matches`, `document.contains_text` |
+
+All URL predicates reuse the SSRF guard in `proof_engine/http.py`. GitHub and
+Solana reads reuse the server-side clients.
+
+### 9.4 Shadow mode
+
+- `CriteriaEvaluation` rows are append-only and idempotent per
+  `(submission, evaluator version, spec hash)`.
+- The evaluator never writes `Milestone.status` or submits a verdict.
+- The report includes, per round, the machine recommendation, the per-deliverable
+  predicate observations, and `agreement` against the human outcome. Agreement is
+  `null` while review is pending, so pending work is not counted as a mismatch.
+- `GET/POST /api/milestones/<id>/criteria-evaluation/` exposes and queues it.
+- `python manage.py criteria_shadow_report` summarises agreement across projects;
+  `--dry-run` uses existing records only.
+
+### 9.5 Not in slice 1
+
+- No automatic verdict submission or attestor key (slice 2, §10).
+- No sandboxed project-test execution or reproducible-build verification.
+- No challenge window, slashing or on-chain automation policy.
+- No AI judgement. The evaluator is deterministic and open to inspection.
+
+---
+
+## 10. Automated attestors (slice 2)
+
+Slice 2 lets the deterministic evaluator finalise a milestone, but only when the
+outcome is mechanically determined and an administrator has opted the milestone
+in.
+
+### 10.1 Policy
+
+`Milestone.automation_mode` is `human`, `shadow` or `auto`:
+
+| Mode | Behaviour |
+|---|---|
+| `human` | Existing human review only |
+| `shadow` | Evaluation is recorded and compared, never submitted |
+| `auto` | Eligible automated attestors prepare verdict intents |
+
+Only an administrator can change the mode:
+`GET/POST /api/milestones/<id>/automation/`.
+
+### 10.2 Eligibility
+
+Automation is blocked if any of these is true:
+
+- the evaluation is missing, for a different round, or its spec hash does not
+  match the milestone's frozen `criteria_hash`;
+- the recommendation is `inconclusive`;
+- any required deliverable or predicate is not `passed`/`failed`;
+- the milestone is already finalised;
+- there are fewer assigned automated attestors than `required_approvals`;
+- every automated attestor already has a review or a pending intent for the
+  round.
+
+Blockers are returned as a list and recorded in the task result. An ineligible
+milestone simply remains with human reviewers.
+
+### 10.3 Flow
+
+```
+submission confirmed
+  -> evidence validation
+  -> criteria evaluation (verify/reject/inconclusive)
+  -> automation policy (mode=auto + definitive + threshold)
+  -> one milestone.verdict intent per automated attestor
+  -> separate attestor_sign process: sign, send, confirm
+  -> program finalises the milestone when required_approvals is reached
+```
+
+The server prepares intents and conflict declarations only. It never holds a
+private key; `attestor_sign` reads keypair files from the environment. Before
+signing a verdict, the signer independently re-checks the automation policy and
+the evaluation recommendation, so a compromised API cannot make it sign an
+ineligible verdict.
+
+### 10.4 Setup
+
+```bash
+# 1. Create the automated reviewer rows and an admin-signed add_reviewer intent
+python manage.py register_automated_attestor \
+  --wallet <attestor-wallet> \
+  --name "Attestor 1" \
+  --admin-wallet <admin-wallet>
+
+# 2. Sign pending intents (add_reviewer, assign_reviewers, verdicts)
+ATTESTOR_KEYPAIRS='{"<wallet>":"/secure/attestor-1.json","<admin-wallet>":"/secure/admin.json"}' \
+  python manage.py attestor_sign --loop --interval 15
+
+# 3. Prepare the admin assignment intent for a registered milestone
+python manage.py assign_automated_attestors \
+  --milestone <milestone-id> \
+  --admin-wallet <admin-wallet>
+
+# 4. As admin: opt the milestone in
+curl -X POST /api/milestones/<id>/automation/ -d '{"mode":"auto"}'
+```
+
+The signer command signs pending intents for the wallets whose keypairs it is
+given, so the same process can complete the one-time admin setup when the admin
+keypair is configured. Store admin keys separately from attestor keys where
+possible.
+
+Use at least two independently operated attestors. A single key is a single
+point of failure.
+
+### 10.5 Not in slice 2
+
+- Automatic on-chain assignment and admin appointment (one-time human setup).
+- KMS/HSM key custody, rotation and threshold signatures at the key layer.
+- Optimistic challenge windows, bonds and slashing.
+- Sandboxed test execution and reproducible-build verification.
+- An on-chain automation policy; the program still sees ordinary reviewers.

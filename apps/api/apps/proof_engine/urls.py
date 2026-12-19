@@ -10,4 +10,9 @@ urlpatterns = [
         views.MilestoneValidationView.as_view(),
         name="milestone-validation",
     ),
+    path(
+        "milestones/<uuid:milestone_id>/criteria-evaluation/",
+        views.MilestoneCriteriaEvaluationView.as_view(),
+        name="milestone-criteria-evaluation",
+    ),
 ]

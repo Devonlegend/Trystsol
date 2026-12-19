@@ -38,11 +38,17 @@ Roadmap
 
 - Criteria templates are published by the admin, versioned and immutable
   (ADR-0007).
+- A template may carry a structured `spec` (schema 1, deliverables + predicates).
+  The canonical hash of the spec is the published `criteria_hash`; a milestone
+  copies the spec and hash at creation so the evaluated rule cannot drift.
 - The founder chooses an active template when creating a milestone; the program
   copies the criteria hash and URI into the milestone.
 - Criteria cannot be supplied or changed at submission.
-- `deliverables` and `required_evidence_types` are **not yet** part of the
-  template; that is an open product decision (C1).
+- Structured specs are evaluated deterministically in **shadow mode** only: the
+  machine recommendation is recorded and compared with human review, never
+  applied. See [EVIDENCE_VALIDATION.md](EVIDENCE_VALIDATION.md) §9.
+- `required_evidence_types` is expressed per deliverable in the structured spec;
+  richer deliverable metadata remains part of open product decision C1.
 
 ### Review
 
@@ -55,6 +61,11 @@ Roadmap
 - No reviewer reassignment after a verdict in a round.
 - A stuck round can be expired by the admin; history is preserved.
 - Disputes are off-chain, append-only in their reason and resolved by an admin.
+- An admin may opt a milestone into `automation_mode=auto`. The deterministic
+  evaluator then prepares verdict intents for assigned, registered automated
+  attestors; a separate key-holding signer submits them. The mode requires a
+  definitive evaluation and at least `required_approvals` automated attestors.
+  See `EVIDENCE_VALIDATION.md` §10 and ADR-0021.
 
 ### Evidence
 

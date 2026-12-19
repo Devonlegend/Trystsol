@@ -37,7 +37,7 @@ def _wallet_for(user) -> str | None:
 
 
 @transaction.atomic
-def register_reviewer(admin, wallet_address: str):
+def register_reviewer(admin, wallet_address: str, *, is_automated: bool = False):
     if not admin.is_admin:
         raise ReviewError("Administrator role required.", "forbidden")
     from apps.accounts.models import UserRole, Wallet
@@ -66,7 +66,16 @@ def register_reviewer(admin, wallet_address: str):
         reviewer.approved_by = admin
         reviewer.approved_at = timezone.now()
         reviewer.active = True
-        reviewer.save(update_fields=["approved_by", "approved_at", "active", "updated_at"])
+        reviewer.is_automated = is_automated
+        reviewer.save(
+            update_fields=[
+                "approved_by",
+                "approved_at",
+                "active",
+                "is_automated",
+                "updated_at",
+            ]
+        )
     else:
         reviewer = Reviewer.objects.create(
             user=user,
@@ -74,6 +83,7 @@ def register_reviewer(admin, wallet_address: str):
             approved_by=admin,
             approved_at=timezone.now(),
             active=True,
+            is_automated=is_automated,
         )
     reviewer_address = pdas.reviewer_pda(wallet_address)
     intent = prepare_intent(

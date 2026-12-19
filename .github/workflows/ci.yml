@@ -122,6 +122,25 @@ jobs:
         working-directory: apps/indexer
         run: npm audit --omit=dev --audit-level=high
 
+  launch_bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/launch-bridge/package-lock.json
+      - working-directory: apps/launch-bridge
+        run: npm ci
+      - working-directory: apps/launch-bridge
+        run: npm test
+      - working-directory: apps/launch-bridge
+        run: npm run build
+      - working-directory: apps/launch-bridge
+        run: npm audit --omit=dev --audit-level=critical
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20

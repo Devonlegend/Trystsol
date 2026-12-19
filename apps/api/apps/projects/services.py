@@ -226,7 +226,7 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
     milestones = (
         milestone_qs
         .prefetch_related(
-            "submissions__evidence",
+            "submissions__evidence__upload",
             "reviews__reviewer",
             "reviews__conflict_declaration",
             "reviews__disputes",
@@ -255,6 +255,11 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
                         "kind": item.kind,
                         "evidence_type": item.evidence_type,
                         "uri": item.uri,
+                        "filename": (
+                            item.upload.original_filename
+                            if item.upload_id and item.upload
+                            else ""
+                        ),
                         "sha256": bytes(item.sha256).hex(),
                         "content_type": item.content_type,
                         "size_bytes": item.size_bytes,
@@ -369,6 +374,9 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
         }
         for roadmap in project.roadmaps.all().order_by("order", "created_at")
     ]
+    latest_launch = (
+        project.launches.filter(status="confirmed").order_by("-created_at").first()
+    )
 
     return {
         "id": project.id,
@@ -384,6 +392,30 @@ def public_project_payload(project: Project, *, include_drafts: bool = False) ->
         "lifecycle_status": project.lifecycle_status,
         "data_origin": project.data_origin,
         "token_mint": project.token_mint,
+        "devnet_token_mint": project.devnet_token_mint,
+        "devnet_launch": (
+            {
+                "id": latest_launch.id,
+                "provider": latest_launch.provider,
+                "cluster": latest_launch.cluster,
+                "status": latest_launch.status,
+                "base_mint": latest_launch.base_mint,
+                "pool_address": latest_launch.pool_address,
+                "signatures": latest_launch.signatures,
+                "quote_mint": latest_launch.provider_payload.get("quoteMint", ""),
+                "token_decimals": latest_launch.provider_payload.get(
+                    "tokenDecimal", None
+                ),
+                "total_supply": latest_launch.provider_payload.get(
+                    "preMigrationTokenSupply"
+                )
+                or latest_launch.provider_payload.get("postMigrationTokenSupply")
+                or "",
+                "created_at": latest_launch.created_at,
+            }
+            if latest_launch
+            else None
+        ),
         "treasury_wallet": project.treasury_wallet,
         "treasury_chain": project.treasury_chain,
         "founder": {

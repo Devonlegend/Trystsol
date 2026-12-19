@@ -1,9 +1,27 @@
+from pathlib import Path
+
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.common.models import DataOrigin, UUIDTimeStampedModel
 
 MAX_EVIDENCE_BYTES = 25 * 1024 * 1024
+SAFE_UPLOAD_EXTENSIONS = {
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".mp4",
+    ".webm",
+    ".mov",
+    ".txt",
+    ".md",
+    ".json",
+    ".zip",
+}
 
 
 class EvidenceKind(models.TextChoices):
@@ -46,9 +64,70 @@ def default_evidence_type(kind: str) -> str:
     return DEFAULT_EVIDENCE_TYPE_BY_KIND.get(kind, EvidenceType.OTHER)
 
 
+def evidence_upload_path(instance, filename: str) -> str:
+    """Store uploads under a random id; never trust the user's filename on disk."""
+    suffix = Path(filename).suffix.lower()
+    if suffix not in SAFE_UPLOAD_EXTENSIONS:
+        suffix = ""
+    return f"evidence/{instance.id}{suffix}"
+
+
+class EvidenceUpload(UUIDTimeStampedModel):
+    """An uploaded evidence file staged by a founder before submission.
+
+    The bytes are stored locally and served through a controlled download view.
+    A file only becomes public after it is attached to a confirmed submission.
+    """
+
+    milestone = models.ForeignKey(
+        "milestones.Milestone", on_delete=models.CASCADE, related_name="evidence_uploads"
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="evidence_uploads",
+    )
+    file = models.FileField(upload_to=evidence_upload_path, max_length=255)
+    original_filename = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=128)
+    size_bytes = models.PositiveBigIntegerField()
+    sha256 = models.BinaryField(max_length=32)
+    evidence_type = models.CharField(
+        max_length=32, choices=EvidenceType.choices, default=EvidenceType.OTHER
+    )
+    uri = models.CharField(max_length=2048, blank=True)
+
+    class Meta:
+        db_table = "evidence_upload"
+        indexes = [
+            models.Index(fields=["milestone", "created_at"]),
+            models.Index(fields=["milestone", "uploaded_by"]),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(evidence_type__in=[c[0] for c in EvidenceType.choices]),
+                name="evidence_upload_type_valid",
+            ),
+        ]
+
+    def clean(self):
+        if self.size_bytes and self.size_bytes > MAX_EVIDENCE_BYTES:
+            raise ValidationError({"size_bytes": "Evidence exceeds the 25 MiB limit."})
+
+    def __str__(self) -> str:
+        return f"{self.milestone_id}:{self.original_filename}"
+
+
 class Evidence(UUIDTimeStampedModel):
     submission = models.ForeignKey(
         "milestones.MilestoneSubmission", on_delete=models.CASCADE, related_name="evidence"
+    )
+    upload = models.ForeignKey(
+        EvidenceUpload,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="evidence_items",
     )
     kind = models.CharField(max_length=16, choices=EvidenceKind.choices)
     evidence_type = models.CharField(

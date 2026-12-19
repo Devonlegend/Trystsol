@@ -1,8 +1,7 @@
-"""Read-only Mainnet mint facts over JSON-RPC.
+"""Read-only mint facts over JSON-RPC.
 
-Jupiter token data is Mainnet, so mint facts must be read from a Mainnet endpoint.
-Configure MAINNET_RPC_URL for a private endpoint; the public Mainnet RPC is the
-fallback and is rate limited.
+Jupiter token data is Mainnet, so mint facts default to a Mainnet endpoint.
+Callers that analyse Devnet tokens pass ``chain="devnet"`` explicitly.
 """
 
 from __future__ import annotations
@@ -17,24 +16,33 @@ logger = logging.getLogger(__name__)
 
 CACHE_KEY = "trystsol:rpc:mint:"
 
+TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+TOKEN_2022_PROGRAM_ID = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+
 
 class RpcFactError(Exception):
     pass
 
 
-def _rpc_url() -> str:
-    return settings.MAINNET_RPC_URL
+def _rpc_url(chain: str) -> str:
+    if chain == "mainnet":
+        return settings.MAINNET_RPC_URL
+    return settings.SERVER_RPC_URL or settings.SOLANA_RPC_URL
 
 
-def get_mint_facts(mint: str) -> dict:
-    key = f"{CACHE_KEY}{mint}"
+def _source(chain: str) -> str:
+    return "Solana Mainnet RPC" if chain == "mainnet" else "Solana Devnet RPC"
+
+
+def get_mint_facts(mint: str, chain: str = "mainnet") -> dict:
+    key = f"{CACHE_KEY}{chain}:{mint}"
     cached = cache.get(key)
     if cached:
         return cached
 
-    url = _rpc_url()
+    url = _rpc_url(chain)
     if not url:
-        raise RpcFactError("No Mainnet RPC configured.")
+        raise RpcFactError("No RPC configured for this chain.")
     body = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -44,10 +52,10 @@ def get_mint_facts(mint: str) -> dict:
     try:
         response = httpx.post(url, json=body, timeout=10.0)
     except httpx.HTTPError as exc:
-        logger.warning("mainnet_rpc_transport_error")
-        raise RpcFactError("Mainnet RPC request failed.") from exc
+        logger.warning("solana_rpc_transport_error")
+        raise RpcFactError("RPC request failed.") from exc
     if response.status_code != 200:
-        raise RpcFactError(f"Mainnet RPC returned HTTP {response.status_code}.")
+        raise RpcFactError(f"RPC returned HTTP {response.status_code}.")
     payload = response.json()
     if payload.get("error"):
         raise RpcFactError(str(payload["error"].get("message", "RPC error")))
@@ -56,7 +64,8 @@ def get_mint_facts(mint: str) -> dict:
         return {
             "found": False,
             "mint": mint,
-            "source": "Solana Mainnet RPC",
+            "chain": chain,
+            "source": _source(chain),
         }
 
     data = value.get("data") or {}
@@ -65,16 +74,27 @@ def get_mint_facts(mint: str) -> dict:
     if not isinstance(info, dict):
         raise RpcFactError("Mint account is not a parsed SPL mint.")
 
+    owner_program = value.get("owner")
+    if owner_program == TOKEN_2022_PROGRAM_ID:
+        program = "token-2022"
+    elif owner_program == TOKEN_PROGRAM_ID:
+        program = "spl-token"
+    else:
+        program = "unknown"
+
     facts = {
         "found": True,
         "mint": mint,
-        "owner_program": value.get("owner"),
+        "chain": chain,
+        "owner_program": owner_program,
+        "token_program": program,
         "decimals": info.get("decimals"),
         "supply": info.get("supply"),
         "mint_authority": info.get("mintAuthority"),
         "freeze_authority": info.get("freezeAuthority"),
         "is_initialized": info.get("isInitialized"),
-        "source": "Solana Mainnet RPC",
+        "extensions": info.get("extensions") or [],
+        "source": _source(chain),
     }
     cache.set(key, facts, settings.RPC_FACT_CACHE_TTL)
     return facts

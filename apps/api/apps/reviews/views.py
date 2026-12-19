@@ -52,6 +52,7 @@ class ReviewerRegistryView(APIView):
                         "id": reviewer.id,
                         "wallet_address": reviewer.wallet_address,
                         "active": reviewer.active,
+                        "is_automated": reviewer.is_automated,
                         "display_name": reviewer.user.display_name,
                         "onchain_pda": reviewer.onchain_reviewer_pda,
                         "chain_signature": reviewer.chain_signature,
@@ -71,7 +72,9 @@ class ReviewerRegistryView(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             reviewer, intent = services.register_reviewer(
-                request.user, serializer.validated_data["wallet_address"]
+                request.user,
+                serializer.validated_data["wallet_address"],
+                is_automated=serializer.validated_data["is_automated"],
             )
         except services.ReviewError as exc:
             return Response(

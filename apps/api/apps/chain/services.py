@@ -330,11 +330,20 @@ def _apply_milestone_submit(intent: SignedIntent, *, signature: str, slot: int) 
     )
     if not created:
         raise IntentError("Submission for this round already exists.", "submission_exists")
-    from apps.evidence.models import Evidence, default_evidence_type
+    from apps.evidence.models import Evidence, EvidenceUpload, default_evidence_type
 
     for item in evidence_items:
+        upload = None
+        upload_id = item.get("upload_id")
+        if upload_id:
+            upload = EvidenceUpload.objects.filter(
+                pk=upload_id, milestone=milestone
+            ).first()
+            if upload is None:
+                raise IntentError("Uploaded evidence is missing.", "upload_missing")
         Evidence.objects.create(
             submission=submission,
+            upload=upload,
             kind=item["kind"],
             evidence_type=item.get("evidence_type") or default_evidence_type(item["kind"]),
             uri=item["uri"],

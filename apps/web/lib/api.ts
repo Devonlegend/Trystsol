@@ -110,7 +110,14 @@ async function refreshSession(): Promise<boolean> {
 
 export async function restoreSession(): Promise<boolean> {
   if (session) return true;
-  return refreshSession();
+  try {
+    return await refreshSession();
+  } catch {
+    // The API may be unreachable during local UI work; treat it as a signed-out
+    // session instead of surfacing an unhandled rejection.
+    clearSession();
+    return false;
+  }
 }
 
 interface FetchOptions {

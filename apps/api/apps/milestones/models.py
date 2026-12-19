@@ -10,6 +10,8 @@ class VerificationCriteria(UUIDTimeStampedModel):
     version = models.PositiveIntegerField()
     criteria_hash = models.BinaryField(max_length=32)
     criteria_uri = models.CharField(max_length=128)
+    spec = models.JSONField(default=dict, blank=True)
+    spec_schema_version = models.PositiveSmallIntegerField(default=1)
     published_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="published_criteria"
     )
@@ -57,6 +59,12 @@ class MilestoneStatus(models.TextChoices):
     REJECTED = "rejected", "Rejected"
 
 
+class AutomationMode(models.TextChoices):
+    HUMAN = "human", "Human review only"
+    SHADOW = "shadow", "Shadow (record recommendation only)"
+    AUTO = "auto", "Automated attestors may finalise"
+
+
 class Milestone(UUIDTimeStampedModel):
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="milestones")
     roadmap = models.ForeignKey(
@@ -74,6 +82,9 @@ class Milestone(UUIDTimeStampedModel):
     )
     current_round = models.PositiveIntegerField(default=0)
     required_approvals = models.PositiveSmallIntegerField(default=1)
+    automation_mode = models.CharField(
+        max_length=16, choices=AutomationMode.choices, default=AutomationMode.HUMAN
+    )
     criteria_template = models.ForeignKey(
         VerificationCriteria,
         null=True,
@@ -84,6 +95,8 @@ class Milestone(UUIDTimeStampedModel):
     criteria_hash = models.BinaryField(max_length=32, null=True, blank=True)
     criteria_uri = models.CharField(max_length=128, blank=True)
     criteria_version = models.PositiveIntegerField(default=0)
+    criteria_spec = models.JSONField(default=dict, blank=True)
+    criteria_spec_schema_version = models.PositiveSmallIntegerField(default=1)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_milestones"
     )
@@ -111,6 +124,12 @@ class Milestone(UUIDTimeStampedModel):
             models.CheckConstraint(
                 condition=models.Q(current_round__gte=0),
                 name="milestone_current_round_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    automation_mode__in=[c[0] for c in AutomationMode.choices]
+                ),
+                name="milestone_automation_mode_valid",
             ),
         ]
 

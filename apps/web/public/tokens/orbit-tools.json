@@ -1,0 +1,11 @@
+{
+  "name": "Orbit Tools Demo",
+  "symbol": "ORBIT",
+  "description": "Devnet demo token for the TrystSol launch adapter. No real value.",
+  "image": "https://raw.githubusercontent.com/Devonlegend/Trystsol/main/apps/web/public/tokens/orbit-tools.png",
+  "external_url": "http://localhost:3000/projects/orbit-tools-devnet-e2e-10",
+  "tags": [
+    "devnet",
+    "demo"
+  ]
+}

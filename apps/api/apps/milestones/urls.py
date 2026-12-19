@@ -11,6 +11,7 @@ urlpatterns = [
     path("milestones/<uuid:milestone_id>/assign/", views.AssignReviewersView.as_view(), name="assign"),
     path("milestones/<uuid:milestone_id>/submit/", views.SubmitMilestoneView.as_view(), name="submit"),
     path("milestones/<uuid:milestone_id>/expire/", views.MilestoneExpireView.as_view(), name="expire"),
+    path("milestones/<uuid:milestone_id>/automation/", views.MilestoneAutomationView.as_view(), name="automation"),
     path("criteria/", views.CriteriaListCreateView.as_view(), name="criteria"),
     path("admin/criteria/", views.CriteriaListCreateView.as_view(), name="admin-criteria"),
 ]

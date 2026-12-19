@@ -19,6 +19,63 @@ class ValidationStatus(models.TextChoices):
     SKIPPED = "skipped", "Skipped"
 
 
+class EvaluationRecommendation(models.TextChoices):
+    VERIFY = "verify", "Verify"
+    REJECT = "reject", "Reject"
+    INCONCLUSIVE = "inconclusive", "Inconclusive"
+
+
+class CriteriaEvaluation(UUIDTimeStampedModel):
+    """Append-only shadow evaluation of a structured criteria spec.
+
+    This record is a deterministic recommendation, not a milestone outcome. In
+    shadow mode it is compared with human review but never applied.
+    """
+
+    milestone = models.ForeignKey(
+        "milestones.Milestone", on_delete=models.PROTECT, related_name="criteria_evaluations"
+    )
+    submission = models.ForeignKey(
+        "milestones.MilestoneSubmission",
+        on_delete=models.PROTECT,
+        related_name="criteria_evaluations",
+    )
+    spec_hash = models.BinaryField(max_length=32)
+    schema_version = models.PositiveSmallIntegerField(default=1)
+    evaluator_version = models.CharField(max_length=32)
+    recommendation = models.CharField(max_length=16, choices=EvaluationRecommendation.choices)
+    deliverables = models.JSONField(default=list, blank=True)
+    summary = models.TextField(blank=True)
+    dedupe_key = models.CharField(max_length=160, unique=True)
+
+    class Meta:
+        db_table = "proof_engine_criteria_evaluation"
+        indexes = [
+            models.Index(fields=["milestone", "created_at"]),
+            models.Index(fields=["submission", "created_at"]),
+            models.Index(fields=["recommendation"]),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    recommendation__in=[c[0] for c in EvaluationRecommendation.choices]
+                ),
+                name="criteria_evaluation_recommendation_valid",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Criteria evaluations are append-only.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Criteria evaluations are append-only.")
+
+    def __str__(self) -> str:
+        return f"{self.submission_id}:{self.evaluator_version}:{self.recommendation}"
+
+
 class EvidenceValidation(UUIDTimeStampedModel):
     """Append-only record of one deterministic validation run.
 

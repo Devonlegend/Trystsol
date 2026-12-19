@@ -76,6 +76,8 @@ class Project(UUIDTimeStampedModel):
     )
     # Mainnet token mint for the decision page. Jupiter data is Mainnet-only.
     token_mint = models.CharField(max_length=44, blank=True)
+    # Devnet mint confirmed by the launch adapter. Kept separate from token_mint.
+    devnet_token_mint = models.CharField(max_length=44, blank=True)
     # Declared treasury wallet. Ownership is not asserted by this field.
     treasury_wallet = models.CharField(max_length=44, blank=True)
     treasury_chain = models.CharField(

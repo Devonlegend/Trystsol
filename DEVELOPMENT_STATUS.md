@@ -1,15 +1,20 @@
 # Development Status — TrystSol
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-12-19
 **Current phase:** Phase 0-5 MVP complete on Devnet, with product decisions D1-D5
-recorded and a deterministic Proof Engine v1 (GitHub/Solana/document/deployment
-checks) plus Project Pulse v1 (scheduled observations). A full specification
-assessment is recorded in
+recorded, a deterministic Proof Engine v1 (GitHub/Solana/document/deployment
+checks, stored evidence uploads), Project Pulse v1 (scheduled observations),
+launch pre-flight with declared tokenomics verification, structured criteria
+shadow evaluation with opt-in automated attestors, and a Devnet-only Meteora DBC
+launch adapter. A full specification assessment is recorded in
 `docs/IMPLEMENTATION_ASSESSMENT.md`; Gate S has been investigated and is **not
-satisfied** (`docs/GATE_S_REPORT.md`). Phase 6 remains blocked.
+satisfied** (`docs/GATE_S_REPORT.md`). Phase 6 (Jupiter Studio / mainnet / trading)
+remains blocked.
 **Environment:** Ubuntu 26.04 (native Linux). The Docker Compose stack is the
-standard and is currently running (API 8000, web 3000, Postgres 5432, Redis 6379).
-The userspace PostgreSQL/Redis fallback remains on 5433/6380 (ADR-0006).
+standard and is currently running (API 8000, web 3000, Postgres host port 5434,
+Redis 6379). Host port 5432 is occupied by the system PostgreSQL, so Compose maps
+its Postgres to `127.0.0.1:5434:5432`. The userspace PostgreSQL/Redis fallback
+remains on 5433/6380 (ADR-0006).
 Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 .gitignored); the browser stays on the public Devnet RPC.
 
@@ -47,6 +52,30 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   on-chain registry; append-only metrics with observed/claim/missing statuses;
   public pulse API and project-page panel. **114 backend tests.** No streaming or
   alerts.
+- **Phase 5.5 — Launch pre-flight (Devnet).** Read-only pre-flight for a Devnet
+  mint, wallet or unsigned transaction: authorities, Token-2022 extensions, metadata
+  mutability, holder concentration, creator/funding history and decoded
+  transaction programs. Founder label proposals with admin approval and append-only
+  published labels. Declared tokenomics plans (team, insider, vesting, treasury)
+  verified against observed balances, with a declared-basis circulating figure only
+  when coverage is complete. No score, no signing and no provider calls; Gate S is
+  unchanged.
+- **Phase 5.6 — Structured criteria, automated attestors and Devnet launch adapter.**
+  Criteria specs (schema 1) with canonical hashing and append-only shadow
+  evaluation; opt-in `automation_mode` with threshold automated attestors and a
+  separate `attestor_sign` process; provider-neutral LaunchProvider with a
+  Meteora DBC Devnet adapter and Node bridge (ADR-0022). A real Devnet launch was
+  built, signed and confirmed: mint `2yjDm4dS2himRwi4Xg1TrJu2t8MpUkjy45UYo1PrvCzM`,
+  pool `J9STbbDoHnWzvrjoi7WbY4aQas8RmCaLMXiWQgcnc22a`, config
+  `12kE9mqwHiL8o1apce1JwAv8TGssrDj1npALmpYjdQ9H`, tx
+  `6pN59vCyJM5WdabZgg5YVCtT7Ft2C5gKwd8oRb7cDtuy4No34EmBeXPjiK1VErEUTSUaVn2ksefd4Y25oRaQNTE`.
+- **Phase 5.7 — UX and moderation hardening.** Stored evidence file uploads with
+  magic-byte sniffing, server-side SHA-256, private staging and public download
+  after submission; in-app admin moderation queue for wallet labels and tokenomics
+  plans; structured criteria spec builder with example; simplified one-box
+  pre-flight; human-readable tokenomics inputs (tokens + decimals + percentages);
+  launch pool-config override; launch-bridge tests and CI job. **257 backend
+  tests.**
 
 ## Implemented features
 
@@ -116,6 +145,10 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   requirement for API endpoints.
 - SSRF guard: HTTP(S), public IPs only, ports 80/443, no redirects, timeouts and
   size caps.
+- Stored evidence uploads: founder multipart upload per milestone (max 25 MiB),
+  magic-byte type sniffing (PDF/image/video/text/JSON/ZIP), server-side SHA-256,
+  private staged files, public files after attachment, local `MEDIA_ROOT` volume;
+  the document validator reads stored uploads directly. **253 backend tests.**
 - Celery auto-run after submission confirmation (`PROOF_ENGINE_AUTO_VALIDATE`), plus
   admin/assigned-reviewer re-run.
 - Reviewer dashboard shows per-round automated checks; reports are advisory and do
@@ -143,9 +176,49 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - Token-only decision page with automated facts and no reviewed claims.
 - Builder Passport derived only from verified milestones with R>=2; no score.
 
+### Launch pre-flight (Devnet)
+- `apps/preflight` with a public read-only `POST/GET /api/preflight/`.
+- Accepts a Devnet mint, wallet, unsigned transaction, or a combination, plus an
+  optional approved project for declared wallet labels.
+- Contract: mint/freeze authority, token program, Token-2022 extensions and
+  Metaplex metadata mutability.
+- Tokenomics: supply/decimals and declared allocations matched to sampled holders.
+- Declared tokenomics plan: mint, total supply, bucket allocations, wallets or token
+  accounts, and linear cliff vesting. Founder submits; admin approves; approved plans
+  are append-only and versioned.
+- Verification compares each declared bucket with the observed token balance
+  (`observed_match`, `observed_shortfall`, `observed_excess`, `unknown`,
+  `declared_only`) and checks whether the unvested amount is backed.
+- Circulating supply is computed as `supply - unvested backed escrow - observed
+  treasury` and shown as complete only when every bucket is observed and coverage is
+  100%. Otherwise the reasons are listed.
+- Known escrow programs are detected from the token account authority: Jupiter Lock
+  (decoded from the official `VestingEscrow` layout, with on-chain recipient,
+  cliff/frequency/periods, unlocked and unvested), Streamflow and Squads v3/v4
+  (identified by program ownership only). Escrow recipients are checked against the
+  declared wallet.
+- `seed_preflight_tokenomics` management command seeds an approved plan for a demo.
+- Wallets: creator history, top-holder concentration and a bounded funding-source
+  sample. Concentration thresholds are display conventions, not a safety line.
+- Transaction: `solders` decoding of programs, instruction counts and data sizes,
+  with an allowlist for common programs. Nothing is simulated, signed or submitted.
+- Append-only `WalletLabel` records (team, insider, treasury, vesting, liquidity)
+  published as "declared, not verified".
+- Founders propose labels from the project dashboard; an admin approves or rejects.
+  A decided proposal cannot be edited; approval supersedes a prior role for the
+  same wallet.
+- `scripts/preflight-demo.sh` creates a Devnet Token-2022 mint with attention-heavy
+  extensions and runs the report end to end.
+- No aggregate score or ranking (ADR-0018).
+
 ### Launch Engine
-Not started (Phase 6). The Gate S investigation is complete and **not satisfied**;
-see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
+Jupiter Studio Launch Engine, embedded trading and mainnet remain not started
+(Phase 6). Gate S is **not satisfied**; see `docs/GATE_S_REPORT.md`. No Studio or
+Swap calls are made. A separate Devnet-only provider-neutral launch adapter using
+Meteora DBC is implemented as a pilot (ADR-0022, `docs/LAUNCH_ADAPTER.md`); it does
+not close Gate S and does not enable a mainnet launch. The `/launch` page defaults
+to server-configured `DBC_POOL_CONFIG` and accepts an optional config override.
+`apps/launch-bridge` has 5 unit tests and a `launch_bridge` CI job.
 
 ## Outstanding tasks
 
@@ -229,6 +302,11 @@ see `docs/GATE_S_REPORT.md`. No Studio or Swap calls are made.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **257 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch) |
+| 2026-12-19 | `cd apps/launch-bridge && npm test && npm run build` | **5 tests passed**; build passed |
+| 2026-12-19 | `cd apps/web && npm run build` | passed (TypeScript + routes incl. `/launch`, `/preflight`, `/dashboard`) |
+| 2026-12-19 | Real Devnet launch through `apps.launch` services + `launch-bridge` | confirmed; mint `2yjDm4dS2himRwi4Xg1TrJu2t8MpUkjy45UYo1PrvCzM`, pool `J9STbbDoHnWzvrjoi7WbY4aQas8RmCaLMXiWQgcnc22a`, tx `6pN59vCyJM5WdabZgg5YVCtT7Ft2C5gKwd8oRb7cDtuy4No34EmBeXPjiK1VErEUTSUaVn2ksefd4Y25oRaQNTE`; linked to `orbit-tools-devnet-e2e-10` |
+| 2026-12-19 | `manage.py seed_demo_declarations` | approved team label, pending liquidity proposal and pending tokenomics plan seeded for the demo |
 | 2026-11-28 | GitHub Actions run `46185004031` | **green**: api 1m5s, web 33s, indexer 10s, program 8m7s |
 | 2026-11-28 | `cd apps/api && DATABASE_URL=…:5432 DB REDIS_URL=…:6379/0 TEST_REDIS_URL=…:6379/15 .venv/bin/python manage.py test` | **114 passed** (CI-equivalent) |
 | 2026-11-28 | `docker compose exec api python manage.py test` | **114 passed** |
@@ -315,6 +393,8 @@ See `docs/IMPLEMENTATION_ASSESSMENT.md` §5 and `docs/GATE_S_REPORT.md` §9-§10
 
 ## Notes
 
-- Documentation is current as of 2026-11-28.
+- Documentation is current as of 2026-12-19 (phases 5.6/5.7 and Devnet launch
+  adapter added). Evidence uploads use local `MEDIA_ROOT` (shared Compose `media`
+  volume) with no malware scan yet; host-only object storage is future work.
 - No Mainnet deployment, no audit, no real-money flow, no Launch Engine, no Studio
   call.

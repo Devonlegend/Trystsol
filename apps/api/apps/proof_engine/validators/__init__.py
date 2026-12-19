@@ -31,15 +31,26 @@ _VALIDATOR_NAMES = {
 }
 
 
-def validator_name_for(evidence_type: str) -> str | None:
-    module = VALIDATOR_BY_EVIDENCE_TYPE.get(evidence_type)
+def _module_for(evidence):
+    # Uploaded files are validated locally by the document/media validator,
+    # regardless of the semantic evidence type the founder selected.
+    if getattr(evidence, "upload_id", None):
+        return document
+    return VALIDATOR_BY_EVIDENCE_TYPE.get(evidence.evidence_type)
+
+
+def validator_name_for(evidence_or_type) -> str | None:
+    if isinstance(evidence_or_type, str):
+        module = VALIDATOR_BY_EVIDENCE_TYPE.get(evidence_or_type)
+    else:
+        module = _module_for(evidence_or_type)
     if module is None:
         return None
     return _VALIDATOR_NAMES[module.__name__.rsplit(".", 1)[-1]]
 
 
 def validate(evidence) -> ValidationResult | None:
-    module = VALIDATOR_BY_EVIDENCE_TYPE.get(evidence.evidence_type)
+    module = _module_for(evidence)
     if module is None:
         return None
     return module.validate(evidence)

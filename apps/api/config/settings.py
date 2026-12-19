@@ -33,6 +33,18 @@ env = environ.Env(
     RPC_FACT_CACHE_TTL=(int, 300),
     MAINNET_RPC_URL=(str, "https://api.mainnet-beta.solana.com"),
     TREASURY_CACHE_TTL=(int, 60),
+    PREFLIGHT_CACHE_TTL=(int, 300),
+    PREFLIGHT_FUNDING_SAMPLE=(int, 3),
+    LAUNCH_PROVIDER=(str, "meteora_dbc"),
+    LAUNCH_CLUSTER=(str, "devnet"),
+    LAUNCH_RPC_URL=(str, ""),
+    DBC_PROGRAM_ID=(str, "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN"),
+    DBC_POOL_CONFIG=(str, ""),
+    LAUNCH_BRIDGE_URL=(str, ""),
+    LAUNCH_BRIDGE_COMMAND=(str, ""),
+    LAUNCH_BRIDGE_TIMEOUT=(int, 60),
+    PUBLIC_API_BASE_URL=(str, ""),
+    MEDIA_ROOT=(str, ""),
 )
 
 environ.Env.read_env(ROOT_DIR / ".env")
@@ -63,7 +75,10 @@ INSTALLED_APPS = [
     "apps.decision_pages",
     "apps.passport",
     "apps.proof_engine",
+    "apps.launch",
     "apps.project_pulse",
+    "apps.preflight",
+    "apps.tokenomics",
 ]
 
 MIDDLEWARE = [
@@ -111,6 +126,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(env("MEDIA_ROOT")) if env("MEDIA_ROOT") else BASE_DIR / "media"
+PUBLIC_API_BASE_URL = env("PUBLIC_API_BASE_URL")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -126,6 +144,7 @@ REST_FRAMEWORK = {
         "auth": "20/min",
         "anon": "60/min",
         "user": "240/min",
+        "preflight": "10/min",
     },
 }
 
@@ -205,7 +224,20 @@ GITHUB_CACHE_TTL = env("GITHUB_CACHE_TTL")
 RPC_FACT_CACHE_TTL = env("RPC_FACT_CACHE_TTL")
 MAINNET_RPC_URL = env("MAINNET_RPC_URL")
 TREASURY_CACHE_TTL = env("TREASURY_CACHE_TTL")
+PREFLIGHT_CACHE_TTL = env("PREFLIGHT_CACHE_TTL")
+PREFLIGHT_FUNDING_SAMPLE = env("PREFLIGHT_FUNDING_SAMPLE")
 PROOF_ENGINE_AUTO_VALIDATE = env.bool("PROOF_ENGINE_AUTO_VALIDATE", default=True)
+CRITERIA_EVALUATOR_AUTO_RUN = env.bool("CRITERIA_EVALUATOR_AUTO_RUN", default=True)
+AUTOMATION_AUTO_VERDICT = env.bool("AUTOMATION_AUTO_VERDICT", default=True)
+
+LAUNCH_PROVIDER = env("LAUNCH_PROVIDER")
+LAUNCH_CLUSTER = env("LAUNCH_CLUSTER")
+LAUNCH_RPC_URL = env("LAUNCH_RPC_URL")
+DBC_PROGRAM_ID = env("DBC_PROGRAM_ID")
+DBC_POOL_CONFIG = env("DBC_POOL_CONFIG")
+LAUNCH_BRIDGE_URL = env("LAUNCH_BRIDGE_URL")
+LAUNCH_BRIDGE_COMMAND = env("LAUNCH_BRIDGE_COMMAND")
+LAUNCH_BRIDGE_TIMEOUT = env("LAUNCH_BRIDGE_TIMEOUT")
 
 LOGGING = {
     "version": 1,

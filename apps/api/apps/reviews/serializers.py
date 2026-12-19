@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 class ReviewerCreateSerializer(serializers.Serializer):
     wallet_address = serializers.CharField(min_length=32, max_length=44)
+    is_automated = serializers.BooleanField(default=False)
 
 
 class DisputeCreateSerializer(serializers.Serializer):

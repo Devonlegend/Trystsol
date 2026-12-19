@@ -31,6 +31,7 @@ def _project_summary(project: Project) -> dict:
         "lifecycle_status": project.lifecycle_status,
         "data_origin": project.data_origin,
         "token_mint": project.token_mint,
+        "devnet_token_mint": project.devnet_token_mint,
         "treasury_wallet": project.treasury_wallet,
         "treasury_chain": project.treasury_chain,
         "founder": {

@@ -11,6 +11,8 @@
 | Launch | No (Phase 6, Gate S) | future provider adapter |
 
 Nothing in Trust imports Launch code. The Launch Engine does not exist yet.
+A Devnet-only launch-provider adapter is a separate pilot (ADR-0022); it does not
+close Gate S and does not enable mainnet launches.
 
 ## Request and chain flow
 
@@ -139,6 +141,26 @@ Node 22 worker:
 
 Backfill is tested by stopping/blanking and rerunning; the Devnet E2E does this
 for real.
+
+## Launch adapter (Devnet pilot)
+
+`apps/launch` is a provider-neutral launch adapter. `apps/launch-bridge` is a
+Node 22 sidecar that wraps the Meteora DBC TypeScript SDK.
+
+```
+Founder -> Django /api/launches/ -> LaunchProvider
+        -> Node bridge -> unsigned DBC transaction
+Founder signs with wallet + base-mint keypair
+Founder -> /api/launches/<id>/submit/ -> bridge -> Devnet RPC
+```
+
+- The API never holds a key and never signs.
+- The first provider is Meteora DBC, program ID
+  `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN` on Devnet and Mainnet.
+- A launch needs an existing DBC pool config that permits new pools.
+- The automatic migration keeper is mainnet-only; Devnet uses the manual migrator.
+- `LAUNCH_PROVIDER=mock` is development-only and never touches a chain.
+- See `docs/LAUNCH_ADAPTER.md` and ADR-0022.
 
 ## Deployment
 

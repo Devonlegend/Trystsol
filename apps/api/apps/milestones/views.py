@@ -5,12 +5,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.chain.services import serialize_intent
+from apps.common.models import AuditLog
 from apps.projects.models import Project
 
 from . import services
-from .models import Milestone, Roadmap, VerificationCriteria
+from .models import AutomationMode, Milestone, Roadmap, VerificationCriteria
 from .serializers import (
     AssignReviewersSerializer,
+    AutomationModeSerializer,
     CriteriaCreateSerializer,
     MilestoneCreateSerializer,
     RoadmapCreateSerializer,
@@ -30,6 +32,7 @@ def _milestone_summary(milestone: Milestone) -> dict:
         "is_overdue": milestone.is_overdue,
         "current_round": milestone.current_round,
         "required_approvals": milestone.required_approvals,
+        "automation_mode": milestone.automation_mode,
         "chain": {
             "pda": milestone.onchain_milestone_pda,
             "signature": milestone.chain_signature,
@@ -116,6 +119,8 @@ class CriteriaListCreateView(APIView):
                         "version": item.version,
                         "criteria_uri": item.criteria_uri,
                         "criteria_hash": bytes(item.criteria_hash).hex(),
+                        "spec": item.spec,
+                        "spec_schema_version": item.spec_schema_version,
                         "onchain_pda": item.onchain_template_pda,
                         "published_at": item.published_at,
                     }
@@ -148,11 +153,68 @@ class CriteriaListCreateView(APIView):
                     "version": criteria.version,
                     "criteria_uri": criteria.criteria_uri,
                     "criteria_hash": bytes(criteria.criteria_hash).hex(),
+                    "spec": criteria.spec,
+                    "spec_schema_version": criteria.spec_schema_version,
                     "onchain_pda": criteria.onchain_template_pda,
                 },
                 "intent": serialize_intent(intent),
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class MilestoneAutomationView(APIView):
+    """Read or change the per-milestone automation policy.
+
+    Only an administrator can switch a milestone to ``auto``; a founder can read
+    the current mode but cannot enable automation for their own project.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, milestone_id):
+        milestone = get_object_or_404(
+            Milestone.objects.select_related("project"), pk=milestone_id
+        )
+        if not (
+            request.user.is_admin or milestone.project.founder_id == request.user.id
+        ):
+            return Response(
+                {"error": {"code": "forbidden", "message": "Not allowed."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(
+            {
+                "milestone_id": milestone.id,
+                "automation_mode": milestone.automation_mode,
+                "available_modes": [choice[0] for choice in AutomationMode.choices],
+            }
+        )
+
+    def post(self, request, milestone_id):
+        if not request.user.is_admin:
+            return Response(
+                {"error": {"code": "forbidden", "message": "Administrator role required."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = AutomationModeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        milestone = get_object_or_404(Milestone, pk=milestone_id)
+        previous = milestone.automation_mode
+        milestone.automation_mode = serializer.validated_data["mode"]
+        milestone.save(update_fields=["automation_mode", "updated_at"])
+        AuditLog.objects.create(
+            actor=request.user,
+            action="milestone.automation_mode_changed",
+            object_type="milestone",
+            object_id=str(milestone.id),
+            metadata={"from": previous, "to": milestone.automation_mode},
+        )
+        return Response(
+            {
+                "milestone_id": milestone.id,
+                "automation_mode": milestone.automation_mode,
+            }
         )
 
 

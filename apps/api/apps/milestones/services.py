@@ -10,6 +10,12 @@ from apps.chain import pdas
 from apps.chain.services import prepare_intent
 from apps.common.models import AuditLog
 from apps.projects.models import ApplicationStatus, Project
+from apps.proof_engine.criteria import (
+    SpecError,
+    normalise_spec,
+    spec_hash,
+    validate_spec,
+)
 from apps.reviews.models import Reviewer, ReviewerAssignment
 
 from .models import Milestone, MilestoneStatus, Roadmap, VerificationCriteria
@@ -57,6 +63,16 @@ def create_milestone(project: Project, user, data: dict) -> tuple[Milestone, obj
     ).first()
     if criteria is None or not criteria.onchain_template_pda:
         raise MilestoneError("Criteria template is unknown or not published.", "criteria_invalid")
+    if criteria.spec:
+        try:
+            validate_spec(criteria.spec)
+        except SpecError as exc:
+            raise MilestoneError(f"Criteria spec is invalid: {exc}", "criteria_invalid") from exc
+        if spec_hash(criteria.spec) != bytes(criteria.criteria_hash):
+            raise MilestoneError(
+                "Criteria spec does not match the published criteria hash.",
+                "criteria_invalid",
+            )
 
     roadmap = None
     if data.get("roadmap_id"):
@@ -75,6 +91,8 @@ def create_milestone(project: Project, user, data: dict) -> tuple[Milestone, obj
         criteria_hash=bytes(criteria.criteria_hash),
         criteria_uri=criteria.criteria_uri,
         criteria_version=criteria.version,
+        criteria_spec=criteria.spec,
+        criteria_spec_schema_version=criteria.spec_schema_version,
         created_by=user,
     )
     milestone_address = pdas.milestone_pda(project_address, milestone.id)
@@ -203,7 +221,59 @@ def submit_milestone(milestone: Milestone, user, data: dict):
     if round_number > 65535:
         raise MilestoneError("Round limit reached.", "round_overflow")
 
-    primary = data["evidence"][0]
+    from apps.evidence.models import EvidenceUpload, default_evidence_type
+
+    normalized_evidence = []
+    for item in data["evidence"]:
+        upload_id = item.get("upload_id")
+        if upload_id:
+            upload = (
+                EvidenceUpload.objects.filter(
+                    pk=upload_id, milestone=milestone, uploaded_by=user
+                )
+                .select_related("milestone")
+                .first()
+            )
+            if upload is None:
+                raise MilestoneError(
+                    "The uploaded evidence file does not belong to this milestone.",
+                    "upload_invalid",
+                )
+            if upload.evidence_items.exists():
+                raise MilestoneError(
+                    "That uploaded file has already been attached to a submission.",
+                    "upload_already_used",
+                )
+            normalized_evidence.append(
+                {
+                    "kind": "file",
+                    "evidence_type": upload.evidence_type,
+                    "uri": upload.uri,
+                    "sha256": bytes(upload.sha256).hex(),
+                    "content_type": upload.content_type,
+                    "size_bytes": upload.size_bytes,
+                    "upload_id": str(upload.id),
+                }
+            )
+            continue
+        normalized_evidence.append(
+            {
+                "kind": item["kind"],
+                "evidence_type": item.get("evidence_type")
+                or default_evidence_type(item["kind"]),
+                "uri": item["uri"],
+                "sha256": item["sha256"],
+                "content_type": item.get("content_type", ""),
+                "size_bytes": item.get("size_bytes", 0),
+            }
+        )
+
+    primary = normalized_evidence[0]
+    if len(primary["uri"].encode("utf-8")) > 128:
+        raise MilestoneError(
+            "The first evidence URI is written on-chain and must be at most 128 bytes.",
+            "primary_uri_too_long",
+        )
     intent = prepare_intent(
         intent="milestone.submit",
         object_type="milestone",
@@ -226,7 +296,7 @@ def submit_milestone(milestone: Milestone, user, data: dict):
             "internal": {
                 "round": round_number,
                 "submitted_by": str(user.id),
-                "evidence": data["evidence"],
+                "evidence": normalized_evidence,
             },
         },
     )
@@ -287,10 +357,32 @@ def publish_criteria(admin, data: dict):
     wallet = _wallet_for(admin)
     if not wallet:
         raise MilestoneError("Admin has no linked wallet.", "wallet_missing")
+
+    spec = data.get("spec") or {}
+    if spec:
+        try:
+            spec = normalise_spec(spec)
+            validate_spec(spec)
+        except SpecError as exc:
+            raise MilestoneError(f"Criteria spec is invalid: {exc}", "criteria_invalid") from exc
+        criteria_hash = spec_hash(spec)
+        provided = data.get("criteria_hash")
+        if provided and bytes.fromhex(provided) != criteria_hash:
+            raise MilestoneError(
+                "criteria_hash does not match the canonical hash of the structured spec.",
+                "criteria_invalid",
+            )
+        spec_schema_version = int(spec.get("schema") or 1)
+    else:
+        criteria_hash = bytes.fromhex(data["criteria_hash"])
+        spec_schema_version = 1
+
     criteria = VerificationCriteria.objects.create(
         version=data["version"],
-        criteria_hash=bytes.fromhex(data["criteria_hash"]),
+        criteria_hash=criteria_hash,
         criteria_uri=data["criteria_uri"],
+        spec=spec,
+        spec_schema_version=spec_schema_version,
         published_by=admin,
         published_at=timezone.now(),
         active=True,
@@ -309,7 +401,7 @@ def publish_criteria(admin, data: dict):
             "args": {
                 "template_id_hex": criteria.id.hex,
                 "version": criteria.version,
-                "criteria_hash_hex": data["criteria_hash"],
+                "criteria_hash_hex": criteria_hash.hex(),
                 "criteria_uri": criteria.criteria_uri,
             },
             "accounts": {

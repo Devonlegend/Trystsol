@@ -39,7 +39,9 @@ docker compose up --build
 
 - Web: `http://localhost:3000`
 - API: `http://localhost:8000` (health at `/api/health/`)
-- Postgres: `localhost:5432`, Redis: `localhost:6379`
+- Postgres: `localhost:5434` mapped to container `5432` (host `5432` is reserved here
+  for the system PostgreSQL; adjust the compose port if yours is free), Redis:
+  `localhost:6379`
 - Migrations and `collectstatic` run once in the `migrate` service.
 - API, Celery worker, beat, web and indexer run as separate services.
 
@@ -90,6 +92,12 @@ Submissions are checked deterministically after on-chain confirmation:
 - deployment/API reachability and content-type checks
 - strict SSRF guard for user-supplied URLs
 
+Founders can also upload evidence files directly from the milestone form (PDF,
+image, video, text, JSON or ZIP, max 25 MiB). The server sniffs the type, computes
+SHA-256, stores the file under `MEDIA_ROOT`, and the Proof Engine reads stored
+uploads directly. Staged uploads are private; attached submission files are public
+at `/api/evidence/u/<upload_id>/`.
+
 Results are append-only `EvidenceValidation` records and appear in the reviewer
 dashboard. They are advisory and never change a milestone outcome. See
 `docs/EVIDENCE_VALIDATION.md` and `docs/PROOF_OF_BUILD.md`.
@@ -101,6 +109,71 @@ activity, deployment reachability, declared treasury balance, token facts and th
 on-chain registry. Each observation records source, time, data origin and caveats,
 and distinguishes observed facts from unverified founder claims and missing data.
 See `docs/PROJECT_PULSE.md`.
+
+## Launch pre-flight (Devnet)
+
+`/preflight` (and `POST/GET /api/preflight/`) inspects a Devnet mint, wallet or
+unsigned transaction and returns observed facts: mint/freeze authority, Token-2022
+extensions, metadata mutability, holder concentration, creator and funding history,
+and decoded transaction programs. Every check carries a source, fetch time and
+caveat, and a per-check status of `no_issue_observed`, `attention`, `unknown` or
+`not_applicable`.
+
+There is no score, ranking or verdict, and nothing is signed or submitted. Wallet
+labels are declared by the project, append-only, and shown as "declared, not
+verified". Founders propose labels from the project dashboard and an admin approves
+them. See `docs/adr/0018-preflight-facts-no-score.md`.
+
+Tokenomics works the same way: a founder publishes a plan with bucket amounts,
+wallets and vesting, an admin approves it, and the report compares each bucket with
+the observed token balance. Team, insider and treasury allocation are therefore
+declared and partially verified, not inferred. If a bucket points at a token
+account held by a known escrow program, the report detects it: Jupiter Lock
+schedules are decoded from its official IDL, while Streamflow and Squads are
+identified but not decoded. Circulating supply is shown only when coverage is
+complete. See `docs/adr/0019-declared-tokenomics-verification.md`.
+
+To exercise the attention path against real Devnet data:
+
+```bash
+./scripts/preflight-demo.sh          # Token-2022 mint with risky extensions
+./scripts/preflight-demo.sh clean    # plain mint for contrast
+```
+
+To attach a declared tokenomics plan to a project for a demo:
+
+```bash
+cd apps/api
+python manage.py seed_preflight_tokenomics \
+  --project orbit-tools-devnet-e2e-10 \
+  --mint <devnet-mint> \
+  --supply <raw-base-units> \
+  --wallet <team-wallet> \
+  --vesting-days 365
+```
+
+To seed the complete demo moderation queue (published team label, pending
+liquidity label and pending tokenomics plan for the confirmed Devnet launch):
+
+```bash
+cd apps/api
+python manage.py seed_demo_declarations
+```
+
+## Devnet launch adapter
+
+`/launch` builds an unsigned Meteora DBC pool transaction on Devnet, the founder
+signs it with their wallet and a client-side base-mint keypair, and the
+`apps/launch-bridge` service submits and confirms it. The server never holds a
+private key. Set `DBC_POOL_CONFIG` in `.env` to a Devnet DBC pool config that
+permits new pools; `/launch` also accepts an optional per-launch config override.
+The configured demo default is `12kE9mqwHiL8o1apce1JwAv8TGssrDj1npALmpYjdQ9H`.
+This is a Devnet pilot; Gate S and mainnet are unchanged. See
+`docs/LAUNCH_ADAPTER.md` and ADR-0022.
+
+```bash
+cd apps/launch-bridge && npm test && npm run build
+```
 
 ## Program
 

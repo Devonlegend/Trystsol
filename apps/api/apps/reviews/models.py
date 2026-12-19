@@ -15,6 +15,10 @@ class Reviewer(UUIDTimeStampedModel):
     )
     approved_at = models.DateTimeField()
     active = models.BooleanField(default=True)
+    is_automated = models.BooleanField(
+        default=False,
+        help_text="An automated attestor used by the criteria evaluator, not a human reviewer.",
+    )
 
     onchain_reviewer_pda = models.CharField(max_length=44, blank=True)
     chain_signature = models.CharField(max_length=88, blank=True)

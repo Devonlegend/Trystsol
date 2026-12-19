@@ -35,7 +35,8 @@ Reuse of a rotated token revokes the family.
 `category` FK · `application_status` (draft, submitted, under_review,
 approved, rejected) · `lifecycle_status` (active, completed, suspended) ·
 `data_origin` (simulated, devnet, mainnet) · `review_notes` · `approved_at` ·
-`approved_by` · `token_mint` (optional Mainnet mint) · `treasury_wallet` ·
+`approved_by` · `token_mint` (optional Mainnet mint) · `devnet_token_mint`
+(confirmed Devnet launch mint) · `treasury_wallet` ·
 `treasury_chain` (devnet/mainnet) · `onchain_project_pda` · `chain_authority` · `chain_signature` ·
 `chain_slot` · `chain_lifecycle_status`. `chain_authority` is set only after the
 founder accepts the on-chain authority transfer. Check constraints on all enums.
@@ -67,13 +68,19 @@ Unique (`milestone`,`round`), `round >= 1`.
 
 ## evidence
 
-**evidence_evidence**: `submission` FK · `kind` (repo, document, url, file) ·
-`evidence_type` (github_repository, github_commit, pull_request, github_release,
-github_actions, solana_transaction, solana_program_id, deployment_url, api_endpoint,
-technical_documentation, pdf, image, video, audit_report, other) · `uri` ·
-`sha256` bytea(32) · `content_type` · `size_bytes` (≤25 MiB enforced in `clean`) ·
-`data_origin`. `kind` is the storage shape; `evidence_type` is what the item claims
-to be. Missing types derive from `kind` for backwards compatibility.
+**evidence_upload**: `milestone` FK · `uploaded_by` · `file` (local media storage
+under `evidence/<uuid><ext>`) · `original_filename` · `content_type` (sniffed) ·
+`size_bytes` · `sha256` bytea(32) · `evidence_type` · `uri` · timestamps. Staged
+uploads are private to the uploader/admin; attached uploads are public.
+
+**evidence_evidence**: `submission` FK · `upload` FK (nullable) · `kind` (repo,
+document, url, file) · `evidence_type` (github_repository, github_commit,
+pull_request, github_release, github_actions, solana_transaction,
+solana_program_id, deployment_url, api_endpoint, technical_documentation, pdf,
+image, video, audit_report, other) · `uri` · `sha256` bytea(32) · `content_type` ·
+`size_bytes` (≤25 MiB enforced in `clean`) · `data_origin`. `kind` is the storage
+shape; `evidence_type` is what the item claims to be. Missing types derive from
+`kind` for backwards compatibility.
 
 ## reviews
 
@@ -150,9 +157,15 @@ onchain_registry) · `status` (observed, estimated, missing, unverified_claim) �
 **common_audit_log** (append-only): `id` · `actor` · `action` · `object_type` ·
 `object_id` (≤128) · `metadata` JSONB · `created_at`.
 
+## Additional pilot models
+
+**preflight_wallet_label**, **preflight_wallet_label_proposal**,
+**tokenomics_plan**, **proof_engine_criteria_evaluation** and **launch_launch**
+record declared labels, declared allocation plans, shadow criteria evaluations and
+the Devnet launch adapter. See ADR-0019, ADR-0020, ADR-0021 and ADR-0022.
+
 ## Deliberately absent
 
 `DeveloperProfile`, `ProjectMember`, `ReviewRound`, `BuilderContribution`,
-`Token`, `Launch`, `LaunchProviderRecord`, `SwapTransaction`, `Notification`, and
-dedicated treasury transaction/allocation tables. They are tracked in
-`docs/IMPLEMENTATION_ASSESSMENT.md` and arrive with their phases.
+`SwapTransaction`, `Notification`, provider launch records for Jupiter Studio and
+dedicated treasury transaction/allocation tables.
