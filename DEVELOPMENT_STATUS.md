@@ -80,8 +80,9 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   page for approved project records with search and pre-flight links; marketing
   and app navigation reframed around readers (no wallet needed); pre-flight now
   accepts `chain=mainnet` with the same facts-only contract, chain-aware caveats
-  and a Devnet/Mainnet toggle (ADR-0023). Read-only; Gate S and Phase 6 unchanged.
-  **261 backend tests.**
+  and a Devnet/Mainnet toggle (ADR-0023); rate-limit errors report a clear
+  private-RPC message. Read-only; Gate S and Phase 6 unchanged. **262 backend
+  tests.**
 
 ## Implemented features
 

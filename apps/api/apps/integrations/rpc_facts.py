@@ -54,11 +54,25 @@ def get_mint_facts(mint: str, chain: str = "mainnet") -> dict:
     except httpx.HTTPError as exc:
         logger.warning("solana_rpc_transport_error")
         raise RpcFactError("RPC request failed.") from exc
+    if response.status_code == 429:
+        raise RpcFactError(
+            "RPC rate limit reached (429). Try again shortly or configure a private RPC."
+        )
     if response.status_code != 200:
         raise RpcFactError(f"RPC returned HTTP {response.status_code}.")
     payload = response.json()
     if payload.get("error"):
-        raise RpcFactError(str(payload["error"].get("message", "RPC error")))
+        error = payload["error"]
+        message = (
+            str(error.get("message", "RPC error"))
+            if isinstance(error, dict)
+            else str(error)
+        )
+        if (isinstance(error, dict) and error.get("code") == 429) or "Too many requests" in message:
+            raise RpcFactError(
+                "RPC rate limit reached (429). Try again shortly or configure a private RPC."
+            )
+        raise RpcFactError(message)
     value = (payload.get("result") or {}).get("value")
     if not value:
         return {

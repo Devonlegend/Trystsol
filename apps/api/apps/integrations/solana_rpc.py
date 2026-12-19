@@ -48,9 +48,24 @@ def call(chain: str, method: str, params: list[Any], *, timeout: float = 10.0) -
     except httpx.HTTPError as exc:
         logger.warning("solana_rpc_transport_error", extra={"method": method})
         raise SolanaRpcError("RPC request failed.") from exc
+    if response.status_code == 429:
+        raise SolanaRpcError(
+            "RPC rate limit reached (429). Try again shortly or configure a private RPC."
+        )
     if response.status_code != 200:
         raise SolanaRpcError(f"RPC returned HTTP {response.status_code}.")
     payload = response.json()
     if payload.get("error"):
-        raise SolanaRpcError(str(payload["error"].get("message", "RPC error")))
+        error = payload["error"]
+        code = error.get("code") if isinstance(error, dict) else None
+        message = (
+            str(error.get("message", "RPC error"))
+            if isinstance(error, dict)
+            else str(error)
+        )
+        if code == 429 or "Too many requests" in message:
+            raise SolanaRpcError(
+                "RPC rate limit reached (429). Try again shortly or configure a private RPC."
+            )
+        raise SolanaRpcError(message)
     return payload.get("result")

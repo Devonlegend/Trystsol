@@ -199,6 +199,24 @@ class ConcentrationTests(SimpleTestCase):
         self.assertEqual(holders, [])
 
 
+class RpcErrorTests(SimpleTestCase):
+    def test_rate_limit_has_a_clear_message(self):
+        from unittest.mock import patch
+
+        from apps.integrations import solana_rpc
+
+        class Response:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"jsonrpc": "2.0", "id": 1, "error": {"code": 429, "message": "Too many requests"}}
+
+        with patch.object(solana_rpc.httpx, "post", return_value=Response()):
+            with self.assertRaisesMessage(solana_rpc.SolanaRpcError, "rate limit"):
+                solana_rpc.call("mainnet", "getTokenLargestAccounts", ["mint"])
+
+
 class TransactionTests(SimpleTestCase):
     def test_system_program_transaction_is_allowed(self):
         from django.utils import timezone
