@@ -309,7 +309,7 @@ to server-configured `DBC_POOL_CONFIG` and accepts an optional config override.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **261 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch, auto-generated metadata JSON, Mainnet pre-flight) |
+| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **262 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch, auto-generated metadata JSON, Mainnet pre-flight) |
 | 2026-12-19 | `cd apps/launch-bridge && npm test && npm run build` | **5 tests passed**; build passed |
 | 2026-12-19 | `cd apps/web && npm run build` | passed (TypeScript + routes incl. `/launch`, `/preflight`, `/dashboard`) |
 | 2026-12-19 | Real Devnet launch through `apps.launch` services + `launch-bridge` | confirmed; mint `2yjDm4dS2himRwi4Xg1TrJu2t8MpUkjy45UYo1PrvCzM`, pool `J9STbbDoHnWzvrjoi7WbY4aQas8RmCaLMXiWQgcnc22a`, tx `6pN59vCyJM5WdabZgg5YVCtT7Ft2C5gKwd8oRb7cDtuy4No34EmBeXPjiK1VErEUTSUaVn2ksefd4Y25oRaQNTE`; linked to `orbit-tools-devnet-e2e-10` |
