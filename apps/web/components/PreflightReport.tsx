@@ -506,7 +506,9 @@ function StructuredValue({
   depth?: number;
 }) {
   if (value === null || value === undefined) {
-    return <span className="text-zinc-500">Not available</span>;
+    return (
+      <span className="text-zinc-500">{depth > 0 ? "Not set" : "Not available"}</span>
+    );
   }
   if (Array.isArray(value)) {
     return <ArrayValue value={value} decimals={decimals} depth={depth} />;

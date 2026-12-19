@@ -4,6 +4,9 @@
 **Format:** 1080p+ screen recording, mic voiceover, captions.  
 **Rule:** No wallet needed for the first 90 seconds. Show the product, not slides.
 
+> **Generated version:** [`docs/videos/trystsol-demo-2min.mp4`](videos/trystsol-demo-2min.mp4) (2:06, synthetic voiceover + burned-in captions).  
+> **Full app walkthrough:** [`docs/videos/trystsol-app-usage.mp4`](videos/trystsol-app-usage.mp4) (2:40).
+
 ---
 
 ## Before you hit record

@@ -146,7 +146,14 @@ Launch (Devnet pilot)
 
 ---
 
-## 8. Demo video plan (summary)
+## 8. Generated videos
+
+- **2-minute pitch/demo:** [`docs/videos/trystsol-demo-2min.mp4`](videos/trystsol-demo-2min.mp4) — 2:06, H.264/AAC, synthetic voiceover + on-screen captions, real app capture.
+- **App usage walkthrough:** [`docs/videos/trystsol-app-usage.mp4`](videos/trystsol-app-usage.mp4) — 2:40, full public-user tour: Explore → Orbit project record → Mainnet preflight → Devnet project/tokenomics preflight.
+
+Both videos are silent-safe (burned-in captions); replace the synthetic voiceover with your own recording if desired.
+
+## 9. Demo video plan (summary)
 
 - Full 4-minute shot-by-shot and 60-second cut: see [`docs/DECK_OUTLINE.md`](DECK_OUTLINE.md) and [`docs/DEMO_SCRIPT_2MIN.md`](DEMO_SCRIPT_2MIN.md).
 - **Use JUP for the Mainnet preflight demo:** `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` (holder concentration works on the configured Helius Mainnet RPC). Avoid showing USDC live — Helius itself hits a provider limit on USDC’s largest accounts and shows `unknown`; if shown, frame unknown as a feature.
