@@ -73,6 +73,8 @@ domain. It enables HSTS and secure cookies. See `docs/SECURITY.md`.
 
 ## Decision pages
 
+- `/explore` is the public, no-wallet browse page for approved project records,
+  with search and direct pre-flight links.
 - `/projects/<slug>` shows reviewed claims plus automated facts.
 - `/tokens/<mint>` shows automated Jupiter and Mainnet mint facts only.
 - `/builders/<user-id>` shows the Builder Passport (verified milestones only, no score).
@@ -112,12 +114,13 @@ See `docs/PROJECT_PULSE.md`.
 
 ## Launch pre-flight (Devnet)
 
-`/preflight` (and `POST/GET /api/preflight/`) inspects a Devnet mint, wallet or
-unsigned transaction and returns observed facts: mint/freeze authority, Token-2022
-extensions, metadata mutability, holder concentration, creator and funding history,
-and decoded transaction programs. Every check carries a source, fetch time and
-caveat, and a per-check status of `no_issue_observed`, `attention`, `unknown` or
-`not_applicable`.
+`/preflight` (and `POST/GET /api/preflight/`) inspects a Devnet **or Mainnet**
+mint, wallet or unsigned transaction and returns observed facts: mint/freeze
+authority, Token-2022 extensions, metadata mutability, holder concentration,
+creator and funding history, and decoded transaction programs. Every check carries
+a source, fetch time and caveat, and a per-check status of `no_issue_observed`,
+`attention`, `unknown` or `not_applicable`. Devnet remains the default; Mainnet
+uses `MAINNET_RPC_URL` for read-only server-side reads. See ADR-0023.
 
 There is no score, ranking or verdict, and nothing is signed or submitted. Wallet
 labels are declared by the project, append-only, and shown as "declared, not

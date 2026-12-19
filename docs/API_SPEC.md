@@ -114,7 +114,7 @@ See `docs/EVIDENCE_VALIDATION.md`.
 | GET | `/api/projects/<slug>/pulse/` | public | latest observation per metric type with source, time, status and caveats; overall status is `pending`, `missing`, `partial` or `observed` |
 | POST | `/api/projects/<slug>/pulse/` | admin | queue a fresh pulse collection for one project |
 | GET | `/api/treasury/<slug>/` | public | declared wallet SOL balance + recent transactions, source/time/caveats; no custody or valuation |
-| POST/GET | `/api/preflight/` | public | Devnet launch pre-flight: `{chain: devnet, mint?, wallet?, transaction?, project?}`; returns sourced checks with `no_issue_observed`/`attention`/`unknown`/`not_applicable` and declared wallet labels; no score, no signing |
+| POST/GET | `/api/preflight/` | public | Launch pre-flight: `{chain: devnet|mainnet, mint?, wallet?, transaction?, project?}` (default devnet); returns sourced checks with `no_issue_observed`/`attention`/`unknown`/`not_applicable` and declared wallet labels; no score, no signing |
 | GET/POST | `/api/preflight/projects/<id>/wallet-labels/` | founder/admin | published labels and proposals; POST creates a pending label proposal |
 | POST | `/api/preflight/proposals/<id>/decision/` | admin | `{decision: approve|reject, note?}`; approval creates an append-only `WalletLabel` |
 | GET/POST | `/api/preflight/projects/<id>/tokenomics/` | founder/admin | approved plan and pending plans; POST submits buckets, vesting and total supply for review |

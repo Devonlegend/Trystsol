@@ -75,8 +75,13 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   plans; structured criteria spec builder with example; simplified one-box
   pre-flight; human-readable tokenomics inputs (tokens + decimals + percentages);
   launch pool-config override and automatic token metadata JSON hosting (no URI
-  input for average users); launch-bridge tests and CI job. **260 backend
-  tests.**
+  input for average users); launch-bridge tests and CI job.
+- **Phase 5.8 — Regular-user entry and Mainnet pre-flight.** Public `/explore`
+  page for approved project records with search and pre-flight links; marketing
+  and app navigation reframed around readers (no wallet needed); pre-flight now
+  accepts `chain=mainnet` with the same facts-only contract, chain-aware caveats
+  and a Devnet/Mainnet toggle (ADR-0023). Read-only; Gate S and Phase 6 unchanged.
+  **261 backend tests.**
 
 ## Implemented features
 
@@ -303,7 +308,7 @@ to server-configured `DBC_POOL_CONFIG` and accepts an optional config override.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **260 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch, auto-generated metadata JSON) |
+| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **261 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch, auto-generated metadata JSON, Mainnet pre-flight) |
 | 2026-12-19 | `cd apps/launch-bridge && npm test && npm run build` | **5 tests passed**; build passed |
 | 2026-12-19 | `cd apps/web && npm run build` | passed (TypeScript + routes incl. `/launch`, `/preflight`, `/dashboard`) |
 | 2026-12-19 | Real Devnet launch through `apps.launch` services + `launch-bridge` | confirmed; mint `2yjDm4dS2himRwi4Xg1TrJu2t8MpUkjy45UYo1PrvCzM`, pool `J9STbbDoHnWzvrjoi7WbY4aQas8RmCaLMXiWQgcnc22a`, tx `6pN59vCyJM5WdabZgg5YVCtT7Ft2C5gKwd8oRb7cDtuy4No34EmBeXPjiK1VErEUTSUaVn2ksefd4Y25oRaQNTE`; linked to `orbit-tools-devnet-e2e-10` |
@@ -367,6 +372,17 @@ to server-configured `DBC_POOL_CONFIG` and accepts an optional config override.
 - [ADR-0016](docs/adr/0016-session-hardening.md) — httpOnly refresh sessions and
   memory-only access tokens.
 - [ADR-0017](docs/adr/0017-product-decisions.md) — D1-D5 product decisions.
+- [ADR-0018](docs/adr/0018-preflight-facts-no-score.md) — pre-flight facts only,
+  no score (amended by ADR-0023 for read-only Mainnet).
+- [ADR-0019](docs/adr/0019-declared-tokenomics-verification.md) — declared
+  tokenomics with observed verification.
+- [ADR-0020](docs/adr/0020-structured-criteria-shadow-evaluation.md) — structured
+  criteria and shadow evaluation.
+- [ADR-0021](docs/adr/0021-automated-attestors.md) — opt-in automated attestors
+  with a separate signer.
+- [ADR-0022](docs/adr/0022-devnet-launch-adapter.md) — Devnet launch adapter with
+  Meteora DBC.
+- [ADR-0023](docs/adr/0023-mainnet-preflight.md) — read-only Mainnet pre-flight.
 
 ## Assessment documents
 

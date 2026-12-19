@@ -1,7 +1,9 @@
-"""Build a Devnet launch pre-flight report.
+"""Build a launch pre-flight report for Devnet or Mainnet.
 
 The report is a list of observed checks. It contains no score, ranking or
 recommendation, and every check carries its own source, timestamp and caveat.
+Devnet is the default; Mainnet reads are supported with the same facts-only
+contract.
 """
 
 from __future__ import annotations
@@ -33,10 +35,22 @@ NOTICES = [
     "Information only. This is not investment advice.",
     "A pre-flight report is a set of observed facts, not a score, rating or verdict.",
     "Missing data is shown as unknown. Unknown is not a clean bill of health.",
-    "This build analyses Devnet only; Devnet data is test data.",
     "Wallet labels are declared by the project and are not verified by TrystSol.",
     "TrystSol never signs, submits or custodies a transaction.",
 ]
+
+CHAIN_NOTICES = {
+    "devnet": "This report analyses Solana Devnet; Devnet data is test data.",
+    "mainnet": (
+        "This report analyses Solana Mainnet. Reads come from an RPC endpoint and "
+        "can lag the chain; Mainnet assets have real value."
+    ),
+}
+
+
+def notices_for(chain: str) -> list[str]:
+    chain_notice = CHAIN_NOTICES.get(chain)
+    return ([*NOTICES[:3], chain_notice, *NOTICES[3:]] if chain_notice else list(NOTICES))
 
 
 class PreflightError(Exception):
@@ -315,10 +329,10 @@ def build_report(
     transaction: str | None = None,
     project=None,
 ) -> dict:
-    if chain != "devnet":
-        raise PreflightError("Pre-flight is Devnet-only.")
+    if chain not in solana_rpc.SUPPORTED_CHAINS:
+        raise PreflightError("Unsupported chain. Use devnet or mainnet.")
     if not solana_rpc.rpc_url(chain):
-        raise PreflightError("No Devnet RPC is configured.")
+        raise PreflightError(f"No {chain} RPC is configured.")
 
     plan = tokenomics_services.active_plan(project)
     if not mint and plan is not None:
@@ -373,5 +387,5 @@ def build_report(
         "status_counts": _status_counts(all_checks),
         "declared_labels": label_payloads,
         "declared_tokenomics": tokenomics_payload,
-        "notices": NOTICES,
+        "notices": notices_for(chain),
     }

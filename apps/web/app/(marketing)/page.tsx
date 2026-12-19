@@ -511,8 +511,8 @@ function RolesSection() {
         "No score, ranking or safety rating",
       ],
       cta: {
-        href: "/projects/orbit-tools-devnet-e2e-10",
-        label: "See an example record",
+        href: "/explore",
+        label: "Browse public records",
       },
     },
   ];
@@ -610,16 +610,16 @@ function ClosingCta() {
             Start with the evidence.
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Sign in with a wallet to inspect a decision record, run a launch
-            pre-flight, or submit a milestone for review.
+            Read public records or run a Devnet or Mainnet token pre-flight without
+            a wallet. Sign in only if you are submitting or reviewing a milestone.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/dashboard" className="btn btn-primary btn-lg">
-              Open the dashboard
+            <Link href="/explore" className="btn btn-primary btn-lg">
+              Explore project records
               <ArrowRight className="size-4" aria-hidden />
             </Link>
             <Link href="/preflight" className="btn btn-secondary btn-lg">
-              Run a launch pre-flight
+              Check a token or wallet
               <ScanSearch className="size-4" aria-hidden />
             </Link>
           </div>
@@ -666,12 +666,12 @@ export default function HomePage() {
             </p>
 
             <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/dashboard" className="btn btn-primary btn-lg">
-                Open the dashboard
+              <Link href="/explore" className="btn btn-primary btn-lg">
+                Explore project records
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link href="/preflight" className="btn btn-secondary btn-lg">
-                Run a launch pre-flight
+                Check a token or wallet
                 <ScanSearch className="size-4" aria-hidden />
               </Link>
             </div>

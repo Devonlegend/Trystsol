@@ -24,7 +24,7 @@ class PreflightThrottle(AnonRateThrottle):
 
 
 class PreflightView(APIView):
-    """Public, read-only Devnet pre-flight report.
+    """Public, read-only Devnet or Mainnet pre-flight report.
 
     Accepts a mint, a wallet, an unsigned transaction, or a combination. Nothing is
     signed, submitted or persisted.

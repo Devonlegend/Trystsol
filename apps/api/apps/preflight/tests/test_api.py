@@ -15,6 +15,7 @@ WALLET = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"
 TEST_SETTINGS = dict(
     CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
     SERVER_RPC_URL="https://rpc.example.test",
+    MAINNET_RPC_URL="https://mainnet.rpc.example.test",
 )
 
 FACTS = {
@@ -78,9 +79,31 @@ class PreflightApiTests(TestCase):
         response = self.client.post("/api/preflight/", {"chain": "devnet"}, format="json")
         self.assertEqual(response.status_code, 400)
 
-    def test_mainnet_is_rejected(self):
+    def test_mainnet_report_is_supported(self):
+        mainnet_facts = {**FACTS, "chain": "mainnet", "source": "Solana Mainnet RPC"}
+        with patch.object(
+            services.rpc_facts, "get_mint_facts", return_value=mainnet_facts
+        ) as get_facts, patch.object(
+            checks.solana_rpc, "call", side_effect=fake_call
+        ):
+            response = self.client.post(
+                "/api/preflight/", {"chain": "mainnet", "mint": MINT}, format="json"
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body["chain"], "mainnet")
+        get_facts.assert_called_once_with(MINT, chain="mainnet")
+        self.assertIn("Mainnet", " ".join(body["notices"]))
+        sources = {
+            item["source"]
+            for section in body["sections"]
+            for item in section["checks"]
+        }
+        self.assertIn("Solana Mainnet RPC", sources)
+
+    def test_unsupported_chain_is_rejected(self):
         response = self.client.post(
-            "/api/preflight/", {"chain": "mainnet", "mint": MINT}, format="json"
+            "/api/preflight/", {"chain": "testnet", "mint": MINT}, format="json"
         )
         self.assertEqual(response.status_code, 400)
 

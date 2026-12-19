@@ -2,15 +2,16 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
 const PLATFORM_LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
+  { href: "/explore", label: "Explore records" },
   { href: "/preflight", label: "Launch pre-flight" },
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/login", label: "Wallet sign-in" },
 ];
 
 const RECORD_LINKS = [
   {
     href: "/projects/orbit-tools-devnet-e2e-10",
-    label: "Decision page",
+    label: "Example decision page",
     external: false,
   },
   {

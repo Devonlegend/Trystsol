@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/auth";
 
 const MARKETING_LINKS = [
+  { href: "/explore", label: "Explore" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#inspect", label: "What you can inspect" },
   { href: "/#roles", label: "Who it's for" },
@@ -17,6 +18,7 @@ const MARKETING_LINKS = [
 ];
 
 const APP_LINKS = [
+  { href: "/explore", label: "Explore" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/launch", label: "Launch" },
   { href: "/preflight", label: "Pre-flight" },
@@ -53,10 +55,7 @@ function Brand() {
 
 function MarketingHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const links = [
-    ...MARKETING_LINKS,
-    { href: "/preflight", label: "Launch pre-flight" },
-  ];
+  const links = [...MARKETING_LINKS];
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-900/[0.08] dark:border-white/[0.06] bg-[#f7fbfc]/85 dark:bg-[#09090b]/80 backdrop-blur-xl">

@@ -1,4 +1,4 @@
-"""Read-only checks for a Devnet launch pre-flight report.
+"""Read-only checks for a Solana launch pre-flight report.
 
 Each check is an observed fact with a source and a caveat. The status values are
 deliberately not a score: ``attention`` means "look at this", ``unknown`` means
@@ -814,8 +814,12 @@ def funding_source_check(*, wallet: str, chain: str, now: dt.datetime) -> dict:
             source_url=source_url,
             caveat=(
                 f"A heuristic sample of at most {sample_size} recent funder transactions. "
-                "Common funding does not prove common control, and the Devnet faucet funds "
-                "many unrelated wallets."
+                "Common funding does not prove common control, and "
+                + (
+                    "Mainnet wallets are often funded through exchanges or shared services."
+                    if chain == "mainnet"
+                    else "the Devnet faucet funds many unrelated wallets."
+                )
             ),
             fetched_at=now,
         )

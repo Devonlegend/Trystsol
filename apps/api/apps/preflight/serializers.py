@@ -4,7 +4,7 @@ from .models import BASE58_ADDRESS_RE, WalletRole
 
 
 class PreflightRequestSerializer(serializers.Serializer):
-    chain = serializers.ChoiceField(choices=["devnet"], default="devnet")
+    chain = serializers.ChoiceField(choices=["devnet", "mainnet"], default="devnet")
     mint = serializers.RegexField(
         BASE58_ADDRESS_RE, required=False, max_length=44
     )

@@ -1,6 +1,7 @@
 # ADR-0018: Launch pre-flight is facts-only and Devnet-only
 
-- **Status:** Accepted (2026-12-01)
+- **Status:** Accepted (2026-12-01); amended by ADR-0023 (2026-12-19) to allow
+  read-only Mainnet pre-flight while keeping Devnet as the default.
 - **Date:** 2026-12-01
 
 ## Context

@@ -1,4 +1,4 @@
-"""Verify a declared tokenomics plan against Devnet token accounts.
+"""Verify a declared tokenomics plan against token accounts on the chosen chain.
 
 Verification means the declared amount is observed at the declared address. It
 does not prove ownership, control or intent. Vesting is computed from the declared
