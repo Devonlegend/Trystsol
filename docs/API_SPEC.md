@@ -43,7 +43,8 @@ unchanged and mainnet is out of scope. See `docs/LAUNCH_ADAPTER.md`.
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET/POST | `/api/projects/<id>/launches/` | founder owner (GET also admin) | create `{name, symbol, uri, description?, base_mint?, config_address?}`; `base_mint` is the client-generated mint public key |
+| GET/POST | `/api/projects/<id>/launches/` | founder owner (GET also admin) | create `{name, symbol, description?, uri?, base_mint?, config_address?}`; `base_mint` is the client-generated mint public key; when `uri` is omitted the API generates `/api/launches/<id>/metadata.json` as the metadata URI |
+| GET | `/api/launches/<id>/metadata.json` | public | generated token metadata JSON (`name`, `symbol`, `description`, `external_url?`, `properties`) from the launch fields |
 | GET | `/api/launches/<id>/` | founder owner/admin | launch status and unsigned transaction |
 | POST | `/api/launches/<id>/build/` | founder owner | builds an unsigned Meteora DBC pool transaction; returns `unsigned_transaction`, `blockhash`, `required_signers`, `base_mint`, `config_address`, `pool_address` |
 | POST | `/api/launches/<id>/submit/` | founder owner | `{signed_transactions: [base64]}`; sends and confirms |

@@ -12,7 +12,10 @@ SYMBOL_RE = re.compile(r"^[A-Z0-9]{1,16}$")
 class LaunchCreateSerializer(serializers.Serializer):
     name = serializers.CharField(min_length=2, max_length=64)
     symbol = serializers.CharField(min_length=1, max_length=16)
-    uri = serializers.CharField(min_length=1, max_length=2048)
+    # Optional: when omitted, the API generates and hosts a metadata JSON URL.
+    uri = serializers.CharField(
+        required=False, allow_blank=True, max_length=2048
+    )
     description = serializers.CharField(required=False, allow_blank=True, max_length=2000)
     base_mint = serializers.CharField(required=False, allow_blank=True, max_length=44)
     config_address = serializers.CharField(required=False, allow_blank=True, max_length=44)
@@ -25,6 +28,8 @@ class LaunchCreateSerializer(serializers.Serializer):
         return value
 
     def validate_uri(self, value):
+        if not value:
+            return value
         try:
             URLValidator(schemes=["http", "https"])(value)
         except DjangoValidationError as exc:

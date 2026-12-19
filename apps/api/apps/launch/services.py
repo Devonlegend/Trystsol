@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 
 from django.conf import settings
 from django.db import transaction
@@ -87,7 +88,9 @@ def launch_summary(launch: Launch) -> dict:
 
 
 @transaction.atomic
-def create_launch(project: Project, user, data: dict) -> Launch:
+def create_launch(
+    project: Project, user, data: dict, *, base_url: str = ""
+) -> Launch:
     if project.founder_id != user.id:
         raise LaunchError(
             "Only the project founder can create a launch.", "forbidden", http_status=403
@@ -98,7 +101,18 @@ def create_launch(project: Project, user, data: dict) -> Launch:
     if not wallet:
         raise LaunchError("Founder has no linked wallet.", "wallet_missing")
 
+    launch_id = uuid.uuid4()
+    uri = (data.get("uri") or "").strip()
+    if not uri:
+        root = (base_url or getattr(settings, "PUBLIC_API_BASE_URL", "")).rstrip("/")
+        if not root:
+            raise LaunchError(
+                "Metadata hosting is not configured.", "metadata_uri_missing", http_status=503
+            )
+        uri = f"{root}/api/launches/{launch_id}/metadata.json"
+
     launch = Launch.objects.create(
+        id=launch_id,
         project=project,
         created_by=user,
         provider=getattr(settings, "LAUNCH_PROVIDER", "meteora_dbc"),
@@ -106,7 +120,7 @@ def create_launch(project: Project, user, data: dict) -> Launch:
         status=LaunchStatus.DRAFT,
         name=data["name"],
         symbol=data["symbol"],
-        uri=data["uri"],
+        uri=uri,
         description=data.get("description", ""),
         creator_wallet=wallet,
         base_mint=data.get("base_mint", ""),

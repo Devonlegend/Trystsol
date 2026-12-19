@@ -44,7 +44,6 @@ interface LaunchSummary {
 const EMPTY_FORM = {
   name: "",
   symbol: "",
-  uri: "",
   description: "",
   config_address: "",
 };
@@ -354,16 +353,6 @@ export default function LaunchPage() {
               </label>
             </div>
             <label className="block text-sm">
-              Metadata URI
-              <input
-                value={form.uri}
-                onChange={(event) => setForm({ ...form, uri: event.target.value })}
-                required
-                placeholder="https://…/token.json"
-                className="mt-1 w-full rounded border border-zinc-900/[0.12] px-3 py-2 dark:border-white/10"
-              />
-            </label>
-            <label className="block text-sm">
               Description (optional)
               <textarea
                 value={form.description}
@@ -371,8 +360,13 @@ export default function LaunchPage() {
                   setForm({ ...form, description: event.target.value })
                 }
                 rows={2}
+                placeholder="What is this token for? Shown in wallets that read token metadata."
                 className="mt-1 w-full rounded border border-zinc-900/[0.12] px-3 py-2 dark:border-white/10"
               />
+              <span className="mt-1 block text-xs text-zinc-500">
+                Token metadata is generated automatically from the name, symbol and
+                description — no URL needed.
+              </span>
             </label>
             <label className="block text-sm">
               Pool config address (optional)
@@ -448,6 +442,19 @@ export default function LaunchPage() {
                     <dt className="text-zinc-500">Required signers</dt>
                     <dd className="break-all font-mono">
                       {active.required_signers.length || "—"}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-zinc-500">Token metadata</dt>
+                    <dd className="break-all">
+                      <a
+                        href={active.uri}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-mono text-xs underline"
+                      >
+                        {active.uri}
+                      </a>
                     </dd>
                   </div>
                 </dl>

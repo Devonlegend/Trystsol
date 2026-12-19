@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import os
 from apps.common.models import AuditLog
+from apps.common.support import public_base_url
 from apps.milestones.models import MilestoneStatus
 
 from .models import EvidenceType, EvidenceUpload, MAX_EVIDENCE_BYTES
@@ -218,12 +219,3 @@ def create_upload(
         },
     )
     return upload
-
-
-def public_base_url(request) -> str:
-    from django.conf import settings
-
-    base = (getattr(settings, "PUBLIC_API_BASE_URL", "") or "").rstrip("/")
-    if base:
-        return base
-    return request.build_absolute_uri("/").rstrip("/")

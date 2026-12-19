@@ -1,9 +1,11 @@
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.support import public_base_url
 from apps.projects.models import Project
 
 from . import services
@@ -52,10 +54,44 @@ class ProjectLaunchListCreateView(APIView):
         serializer = LaunchCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            launch = services.create_launch(project, request.user, serializer.validated_data)
+            launch = services.create_launch(
+                project,
+                request.user,
+                serializer.validated_data,
+                base_url=public_base_url(request),
+            )
         except services.LaunchError as exc:
             return _error(exc)
         return Response(services.launch_summary(launch), status=status.HTTP_201_CREATED)
+
+
+class LaunchMetadataView(APIView):
+    """Public token metadata JSON generated from the launch's simple fields."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, launch_id):
+        launch = get_object_or_404(
+            Launch.objects.select_related("project"), pk=launch_id
+        )
+        payload = {
+            "name": launch.name,
+            "symbol": launch.symbol,
+            "description": launch.description
+            or f"{launch.name} token launched on Solana Devnet via TrystSol.",
+            "properties": {
+                "cluster": launch.cluster,
+                "project": launch.project.slug,
+            },
+        }
+        website = (launch.project.website or "").strip()
+        if website.startswith(("http://", "https://")):
+            payload["external_url"] = website
+        response = JsonResponse(payload)
+        response["Access-Control-Allow-Origin"] = "*"
+        response["Cache-Control"] = "public, max-age=300"
+        return response
 
 
 class LaunchDetailView(APIView):

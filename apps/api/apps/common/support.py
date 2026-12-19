@@ -10,6 +10,14 @@ from django.conf import settings
 TEST_REDIS_DB = 15
 
 
+def public_base_url(request) -> str:
+    """Absolute base URL for links that external clients must reach."""
+    base = (getattr(settings, "PUBLIC_API_BASE_URL", "") or "").rstrip("/")
+    if base:
+        return base
+    return request.build_absolute_uri("/").rstrip("/")
+
+
 def test_redis_url() -> str:
     """Return a Redis URL for tests, isolated on database 15.
 

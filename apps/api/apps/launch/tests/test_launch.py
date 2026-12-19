@@ -81,6 +81,56 @@ class MockLaunchApiTests(LaunchTestBase):
         self.assertEqual(body["creator_wallet"], self.founder_wallet)
         self.assertEqual(body["base_mint"], self.base_mint)
 
+    def test_create_without_uri_generates_public_metadata_json(self):
+        self.project.website = "https://orbit.example"
+        self.project.save(update_fields=["website", "updated_at"])
+        payload = self._create_payload()
+        payload.pop("uri")
+        payload["description"] = "A token created without a metadata URL."
+        response = self._client(self.founder).post(
+            f"/api/projects/{self.project.id}/launches/",
+            payload,
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        body = response.json()
+        expected = f"http://testserver/api/launches/{body['id']}/metadata.json"
+        self.assertEqual(body["uri"], expected)
+
+        metadata = APIClient().get(f"/api/launches/{body['id']}/metadata.json")
+        self.assertEqual(metadata.status_code, 200, metadata.content)
+        data = metadata.json()
+        self.assertEqual(data["name"], "Orbit Token")
+        self.assertEqual(data["symbol"], "ORBIT")
+        self.assertEqual(data["description"], "A token created without a metadata URL.")
+        self.assertEqual(data["external_url"], "https://orbit.example")
+        self.assertEqual(data["properties"]["cluster"], "devnet")
+
+    def test_create_with_explicit_uri_preserves_it(self):
+        response = self._client(self.founder).post(
+            f"/api/projects/{self.project.id}/launches/",
+            self._create_payload(),
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["uri"], "https://example.test/orbit.json")
+
+    def test_metadata_uri_falls_back_to_public_api_base_url(self):
+        from django.test import override_settings
+
+        with override_settings(PUBLIC_API_BASE_URL="https://api.trystsol.example"):
+            response = self._client(self.founder).post(
+                f"/api/projects/{self.project.id}/launches/",
+                {**self._create_payload(), "uri": ""},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 201, response.content)
+        body = response.json()
+        self.assertEqual(
+            body["uri"],
+            f"https://api.trystsol.example/api/launches/{body['id']}/metadata.json",
+        )
+
     def test_build_returns_an_unsigned_transaction(self):
         launch = self._create_launch()
         response = self._client(self.founder).post(

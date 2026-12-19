@@ -5,10 +5,11 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.support import public_base_url
 from apps.milestones.models import Milestone
 
 from .models import EvidenceUpload
-from .uploads import EvidenceUploadError, create_upload, public_base_url
+from .uploads import EvidenceUploadError, create_upload
 
 INLINE_CONTENT_TYPES = {
     "application/pdf",

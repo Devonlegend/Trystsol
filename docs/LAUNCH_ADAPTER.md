@@ -62,12 +62,16 @@ POST /api/projects/<project-id>/launches/
 {
   "name": "Orbit Token",
   "symbol": "ORBIT",
-  "uri": "https://example.com/token.json",
   "description": "Optional",
   "base_mint": "<client-generated mint public key>",
   "config_address": "<optional; defaults to DBC_POOL_CONFIG>"
 }
 ```
+
+`uri` is optional. For normal users the `/launch` form does not show a metadata
+URL field: the API generates `GET /api/launches/<id>/metadata.json` from `name`,
+`symbol`, `description` and the project website, and uses that public URL as the
+token metadata URI. Advanced API callers can still supply an explicit `uri`.
 
 Build:
 

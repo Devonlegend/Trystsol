@@ -165,7 +165,9 @@ python manage.py seed_demo_declarations
 `/launch` builds an unsigned Meteora DBC pool transaction on Devnet, the founder
 signs it with their wallet and a client-side base-mint keypair, and the
 `apps/launch-bridge` service submits and confirms it. The server never holds a
-private key. Set `DBC_POOL_CONFIG` in `.env` to a Devnet DBC pool config that
+private key. Token metadata is generated automatically from the name, symbol and
+description at `/api/launches/<id>/metadata.json`; the user does not paste a
+metadata URI. Set `DBC_POOL_CONFIG` in `.env` to a Devnet DBC pool config that
 permits new pools; `/launch` also accepts an optional per-launch config override.
 The configured demo default is `12kE9mqwHiL8o1apce1JwAv8TGssrDj1npALmpYjdQ9H`.
 This is a Devnet pilot; Gate S and mainnet are unchanged. See
