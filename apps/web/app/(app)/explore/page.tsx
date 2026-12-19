@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { DataOrigin, Notice, StatusBadge } from "@/components/Badges";
+import { TokenLinks } from "@/components/TokenLinks";
 import { apiFetch } from "@/lib/api";
 
 interface ProjectRow {
@@ -161,6 +162,14 @@ export default function ExplorePage() {
                 </span>
               ) : null}
             </div>
+            {project.token_mint ? (
+              <div className="mt-3 border-t border-zinc-900/[0.08] pt-3 dark:border-white/[0.06]">
+                <p className="mb-1.5 text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+                  Inspect or trade externally
+                </p>
+                <TokenLinks mint={project.token_mint} chain="mainnet" compact />
+              </div>
+            ) : null}
             <div className="mt-auto flex flex-wrap gap-2 pt-5">
               <Link href={`/projects/${project.slug}`} className="btn btn-primary btn-sm">
                 Read the record

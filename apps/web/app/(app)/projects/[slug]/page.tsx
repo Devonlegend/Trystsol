@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 
 import { DataOrigin, Notice, SourceLink, StatusBadge } from "@/components/Badges";
 import { AutomatedFacts, type FactSection } from "@/components/AutomatedFacts";
+import { TokenLinks } from "@/components/TokenLinks";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -21,6 +22,7 @@ interface PublicProject {
   lifecycle_status: string;
   data_origin: string;
   token_mint: string;
+  devnet_token_mint: string;
   founder: { id: string; display_name: string };
   chain: { pda: string; signature: string; slot: number | null; lifecycle_status: string };
   progress: { verified: number; total: number; percentage: number; basis: string };
@@ -220,6 +222,36 @@ export default function PublicProjectPage() {
           <SourceLink signature={project.chain.signature} slot={project.chain.slot} />
         </div>
       </header>
+
+      {project.token_mint ? (
+        <TokenLinks mint={project.token_mint} chain="mainnet" />
+      ) : null}
+
+      {project.devnet_token_mint ? (
+        <section className="rounded-lg border border-cyan-700/[0.3] dark:border-cyan-500/20 bg-cyan-500/[0.06] p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold">Devnet token</h2>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Confirmed via the Devnet launch adapter. Devnet tokens have no real
+                market; inspect the mint on an explorer or run pre-flight.
+              </p>
+            </div>
+            <span className="break-all font-mono text-[10px] text-zinc-500">
+              {project.devnet_token_mint}
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Link
+              href={`/preflight?chain=devnet&project=${project.slug}&mint=${project.devnet_token_mint}`}
+              className="btn btn-primary btn-sm"
+            >
+              Run Devnet pre-flight
+            </Link>
+            <TokenLinks mint={project.devnet_token_mint} chain="devnet" compact />
+          </div>
+        </section>
+      ) : null}
 
       <section className="rounded-lg border border-zinc-900/[0.12] dark:border-white/10 bg-zinc-900/[0.04] dark:bg-white/[0.03] p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

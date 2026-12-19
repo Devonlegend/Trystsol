@@ -77,6 +77,10 @@ domain. It enables HSTS and secure cookies. See `docs/SECURITY.md`.
   with search and direct pre-flight links.
 - `/projects/<slug>` shows reviewed claims plus automated facts.
 - `/tokens/<mint>` shows automated Jupiter and Mainnet mint facts only.
+- Mainnet token pages, project pages, Explore cards and pre-flight reports link out
+  to Jupiter, DexScreener, Birdeye, Solscan, GeckoTerminal and Solana Explorer.
+  TrystSol does not execute trades or custody tokens; Devnet tokens link to
+  explorers and pre-flight instead of trading venues.
 - `/builders/<user-id>` shows the Builder Passport (verified milestones only, no score).
 - A project page may also show a declared treasury wallet: SOL balance and recent
   transactions with source/time/caveats. It is read-only and not ownership-proven.

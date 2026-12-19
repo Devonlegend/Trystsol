@@ -1,3 +1,5 @@
+import { TokenLinks } from "@/components/TokenLinks";
+
 export type CheckStatus =
   | "no_issue_observed"
   | "attention"
@@ -820,6 +822,13 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
           </p>
         </div>
       </section>
+
+      {report.subject.mint ? (
+        <TokenLinks
+          mint={report.subject.mint}
+          chain={report.chain === "mainnet" ? "mainnet" : "devnet"}
+        />
+      ) : null}
 
       {report.declared_labels.length > 0 ? (
         <section className="rounded-lg border border-cyan-700/[0.35] dark:border-cyan-500/25 bg-cyan-500/10 p-5">

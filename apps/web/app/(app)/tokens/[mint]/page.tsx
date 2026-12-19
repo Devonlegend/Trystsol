@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 
 import { AutomatedFacts, type FactSection } from "@/components/AutomatedFacts";
 import { Notice } from "@/components/Badges";
+import { TokenLinks } from "@/components/TokenLinks";
 import { apiFetch } from "@/lib/api";
 
 interface TokenDecision {
@@ -66,6 +67,8 @@ export default function TokenDecisionPage() {
       {decision.notices.map((notice) => (
         <Notice key={notice}>{notice}</Notice>
       ))}
+
+      <TokenLinks mint={decision.mint} chain="mainnet" />
 
       <AutomatedFacts sections={decision.automated_sections} />
     </div>
