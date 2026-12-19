@@ -146,14 +146,26 @@ Launch (Devnet pilot)
 
 ---
 
-## 8. Generated videos
+## 8. Demo showcase dataset
 
-- **2-minute pitch/demo:** [`docs/videos/trystsol-demo-2min.mp4`](videos/trystsol-demo-2min.mp4) — 2:06, H.264/AAC, synthetic voiceover + on-screen captions, real app capture.
-- **App usage walkthrough:** [`docs/videos/trystsol-app-usage.mp4`](videos/trystsol-app-usage.mp4) — 2:40, full public-user tour: Explore → Orbit project record → Mainnet preflight → Devnet project/tokenomics preflight.
+Before a local pitch, seed the showcase dataset:
+
+```bash
+cd apps/api
+python manage.py seed_demo_showcase
+python manage.py seed_demo_declarations
+```
+
+This curates four distinct approved records for `/explore` — **Orbit Tools** (rich verified record + real Devnet token launch, uploaded PDF evidence, realistic reviewer comments), **Lumen Pay** (payments), **Tidewater** (DAO treasury) and **Kestrel** (wallet security) — hides old E2E artifacts from Explore, and adds a submitted application (Solscribe) for the admin review queue. `seed_demo_declarations` supplies a published team label, a pending liquidity label and a pending tokenomics plan for moderation.
+
+## 9. Generated videos
+
+- **2-minute pitch/demo:** [`docs/videos/trystsol-demo-2min.mp4`](videos/trystsol-demo-2min.mp4) — 2:09, H.264/AAC, synthetic voiceover + on-screen captions, real app capture.
+- **App usage walkthrough:** [`docs/videos/trystsol-app-usage.mp4`](videos/trystsol-app-usage.mp4) — 2:45, full public-user tour: Explore → Orbit project record → Mainnet preflight → Devnet project/tokenomics preflight.
 
 Both videos are silent-safe (burned-in captions); replace the synthetic voiceover with your own recording if desired.
 
-## 9. Demo video plan (summary)
+## 10. Demo video plan (summary)
 
 - Full 4-minute shot-by-shot and 60-second cut: see [`docs/DECK_OUTLINE.md`](DECK_OUTLINE.md) and [`docs/DEMO_SCRIPT_2MIN.md`](DEMO_SCRIPT_2MIN.md).
 - **Use JUP for the Mainnet preflight demo:** `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` (holder concentration works on the configured Helius Mainnet RPC). Avoid showing USDC live — Helius itself hits a provider limit on USDC’s largest accounts and shows `unknown`; if shown, frame unknown as a feature.
@@ -164,7 +176,7 @@ Both videos are silent-safe (burned-in captions); replace the synthetic voiceove
 
 ---
 
-## 9. What not to say
+## 11. What not to say
 
 - Do not call TrystSol a rug checker, safety score, launchpad, exchange or “buy tokens on TrystSol.”
 - Do not say “verified safe” — say “reviewed against published criteria” or “observed fact.”
@@ -174,7 +186,7 @@ Both videos are silent-safe (burned-in captions); replace the synthetic voiceove
 
 ---
 
-## 10. Likely Q&A
+## 12. Likely Q&A
 
 **Q1. How is this different from RugCheck, Bubblemaps, GMGN, DexScreener?**  
 They provide signals, cluster maps or market data. We separate declared, observed and reviewed; attach sources/timestamps/caveats; show delivery history with on-chain reviewer receipts; and link out to them for market action. A clean score is a maybe; we show why.
@@ -232,7 +244,7 @@ Get 5–10 real Solana builders through the verified project + preflight loop, m
 
 ---
 
-## 11. Research sources
+## 13. Research sources
 
 - MemeTools — “Rug pulls, bundles, snipers and drainers: how Solana memecoin scams actually work” (Oct 2026): https://memetools.io/news/how-memecoin-scams-work
 - Highbar Capital — launchpad comparisons (2026): https://highbar.capital/articles/best-solana-launchpad-2026 and https://highbar.capital/articles/pump-fun-vs-jupiter-studio
