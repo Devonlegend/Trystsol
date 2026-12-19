@@ -74,7 +74,8 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   after submission; in-app admin moderation queue for wallet labels and tokenomics
   plans; structured criteria spec builder with example; simplified one-box
   pre-flight; human-readable tokenomics inputs (tokens + decimals + percentages);
-  launch pool-config override; launch-bridge tests and CI job. **257 backend
+  launch pool-config override and automatic token metadata JSON hosting (no URI
+  input for average users); launch-bridge tests and CI job. **260 backend
   tests.**
 
 ## Implemented features
