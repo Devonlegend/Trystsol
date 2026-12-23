@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 
 import { DataOrigin, Notice, SourceLink, StatusBadge } from "@/components/Badges";
 import { AutomatedFacts, type FactSection } from "@/components/AutomatedFacts";
+import { FundingPanel } from "@/components/FundingPanel";
 import { TokenLinks } from "@/components/TokenLinks";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -252,6 +253,8 @@ export default function PublicProjectPage() {
           </div>
         </section>
       ) : null}
+
+      <FundingPanel slug={project.slug} founderId={project.founder?.id} />
 
       <section className="rounded-lg border border-zinc-900/[0.12] dark:border-white/10 bg-zinc-900/[0.04] dark:bg-white/[0.03] p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

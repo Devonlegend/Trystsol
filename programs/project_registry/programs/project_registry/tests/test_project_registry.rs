@@ -12,12 +12,12 @@ use solana_transaction::versioned::VersionedTransaction;
 
 use project_registry::{
     constants::{
-        CRITERIA_SEED, MILESTONE_SEED, PROJECT_SEED, REGISTRY_SEED, REVIEWER_SEED,
-        VERIFICATION_SEED,
+        CAMPAIGN_SEED, CONTRIBUTION_SEED, CRITERIA_SEED, MILESTONE_SEED, PROJECT_SEED,
+        REGISTRY_SEED, RELEASE_APPROVAL_SEED, REVIEWER_SEED, VAULT_SEED, VERIFICATION_SEED,
     },
     state::{
-        CriteriaTemplate, Decision, LifecycleStatus, Milestone, MilestoneStatus, Project,
-        Registry, Reviewer, Verification,
+        Campaign, CampaignStatus, Contribution, CriteriaTemplate, Decision, LifecycleStatus,
+        Milestone, MilestoneStatus, Project, Registry, Reviewer, TrancheArg, Verification,
     },
 };
 
@@ -1123,4 +1123,402 @@ fn wrong_owner_account_is_rejected() {
     );
     let result = send(&mut env.svm, &[instruction], &outsider, &[&outsider]);
     assert!(result.is_err());
+}
+
+
+// ---- Milestone-gated funding sandbox (ADR-0025) ----
+
+fn campaign_pda(campaign_id: &[u8; 16]) -> Pubkey {
+    Pubkey::find_program_address(&[CAMPAIGN_SEED, campaign_id.as_ref()], &project_registry::id()).0
+}
+
+fn contribution_pda(campaign: &Pubkey, contributor: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(
+        &[CONTRIBUTION_SEED, campaign.as_ref(), contributor.as_ref()],
+        &project_registry::id(),
+    )
+    .0
+}
+
+fn release_approval_pda(campaign: &Pubkey, milestone: &Pubkey, reviewer: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(
+        &[
+            RELEASE_APPROVAL_SEED,
+            campaign.as_ref(),
+            milestone.as_ref(),
+            reviewer.as_ref(),
+        ],
+        &project_registry::id(),
+    )
+    .0
+}
+
+fn vault_pda(campaign: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[VAULT_SEED, campaign.as_ref()], &project_registry::id()).0
+}
+
+fn create_campaign(
+    env: &mut Env,
+    founder: &Keypair,
+    campaign_id: &[u8; 16],
+    goal_lamports: u64,
+    deadline: i64,
+    tranches: &[(Pubkey, u64)],
+) -> Result<(), String> {
+    let args: Vec<TrancheArg> = tranches
+        .iter()
+        .map(|(milestone, amount)| TrancheArg {
+            milestone: *milestone,
+            amount: *amount,
+        })
+        .collect();
+    let mut metas = project_registry::accounts::CreateCampaign {
+        authority: founder.pubkey(),
+        project: project_pda(&PROJECT_ID),
+        registry: registry_pda(),
+        campaign: campaign_pda(campaign_id),
+        system_program: system_program::ID,
+    }
+    .to_account_metas(None);
+    for (milestone, _) in tranches {
+        metas.push(anchor_lang::solana_program::instruction::AccountMeta::new_readonly(
+            *milestone,
+            false,
+        ));
+    }
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::CreateCampaign {
+            campaign_id: *campaign_id,
+            goal_lamports,
+            deadline,
+            tranches: args,
+        }
+        .data(),
+        metas,
+    );
+    send(&mut env.svm, &[instruction], founder, &[founder])
+}
+
+fn contribute(
+    env: &mut Env,
+    contributor: &Keypair,
+    campaign_id: &[u8; 16],
+    amount: u64,
+) -> Result<(), String> {
+    let campaign = campaign_pda(campaign_id);
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::Contribute {
+            campaign_id: *campaign_id,
+            amount,
+        }
+        .data(),
+        project_registry::accounts::Contribute {
+            contributor: contributor.pubkey(),
+            campaign,
+            contribution: contribution_pda(&campaign, &contributor.pubkey()),
+            vault: vault_pda(&campaign),
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+    send(&mut env.svm, &[instruction], contributor, &[contributor])
+}
+
+fn approve_release(
+    env: &mut Env,
+    reviewer: &Keypair,
+    campaign_id: &[u8; 16],
+    tranche_index: u8,
+) -> Result<(), String> {
+    let campaign = campaign_pda(campaign_id);
+    let milestone = milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID);
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::ApproveRelease {
+            campaign_id: *campaign_id,
+            tranche_index,
+        }
+        .data(),
+        project_registry::accounts::ApproveRelease {
+            reviewer_wallet: reviewer.pubkey(),
+            registry: registry_pda(),
+            reviewer: reviewer_pda(&reviewer.pubkey()),
+            campaign,
+            milestone,
+            release_approval: release_approval_pda(&campaign, &milestone, &reviewer.pubkey()),
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+    send(&mut env.svm, &[instruction], reviewer, &[reviewer])
+}
+
+fn release_tranche(
+    env: &mut Env,
+    caller: &Keypair,
+    campaign_id: &[u8; 16],
+    tranche_index: u8,
+) -> Result<(), String> {
+    let campaign = campaign_pda(campaign_id);
+    let milestone = milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID);
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::ReleaseTranche {
+            campaign_id: *campaign_id,
+            tranche_index,
+        }
+        .data(),
+        project_registry::accounts::ReleaseTranche {
+            caller: caller.pubkey(),
+            campaign,
+            milestone,
+            founder: env.founder.pubkey(),
+            fee_recipient: env.admin.pubkey(),
+            vault: vault_pda(&campaign),
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+    send(&mut env.svm, &[instruction], caller, &[caller])
+}
+
+fn vote_refund(
+    env: &mut Env,
+    contributor: &Keypair,
+    campaign_id: &[u8; 16],
+    tranche_index: u8,
+) -> Result<(), String> {
+    let campaign = campaign_pda(campaign_id);
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::VoteRefund {
+            campaign_id: *campaign_id,
+            tranche_index,
+        }
+        .data(),
+        project_registry::accounts::VoteRefund {
+            contributor: contributor.pubkey(),
+            campaign,
+            milestone: milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID),
+            contribution: contribution_pda(&campaign, &contributor.pubkey()),
+        }
+        .to_account_metas(None),
+    );
+    send(&mut env.svm, &[instruction], contributor, &[contributor])
+}
+
+fn admin_open_refunds(
+    env: &mut Env,
+    admin: &Keypair,
+    campaign_id: &[u8; 16],
+    tranche_index: u8,
+) -> Result<(), String> {
+    let campaign = campaign_pda(campaign_id);
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::AdminOpenRefunds {
+            campaign_id: *campaign_id,
+            tranche_index,
+        }
+        .data(),
+        project_registry::accounts::AdminOpenRefunds {
+            admin: admin.pubkey(),
+            registry: registry_pda(),
+            campaign,
+            milestone: milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID),
+        }
+        .to_account_metas(None),
+    );
+    send(&mut env.svm, &[instruction], admin, &[admin])
+}
+
+fn refund(
+    env: &mut Env,
+    contributor: &Keypair,
+    campaign_id: &[u8; 16],
+) -> Result<(), String> {
+    let campaign = campaign_pda(campaign_id);
+    let instruction = Instruction::new_with_bytes(
+        project_registry::id(),
+        &project_registry::instruction::Refund {
+            campaign_id: *campaign_id,
+        }
+        .data(),
+        project_registry::accounts::Refund {
+            contributor: contributor.pubkey(),
+            campaign,
+            contribution: contribution_pda(&campaign, &contributor.pubkey()),
+            vault: vault_pda(&campaign),
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    );
+    send(&mut env.svm, &[instruction], contributor, &[contributor])
+}
+
+fn read_campaign(env: &Env, campaign_id: &[u8; 16]) -> Campaign {
+    let account = env
+        .svm
+        .get_account(&campaign_pda(campaign_id))
+        .expect("campaign account");
+    Campaign::try_deserialize(&mut account.data.as_slice()).expect("campaign state")
+}
+
+fn read_contribution(env: &Env, campaign_id: &[u8; 16], contributor: &Pubkey) -> Contribution {
+    let account = env
+        .svm
+        .get_account(&contribution_pda(&campaign_pda(campaign_id), contributor))
+        .expect("contribution account");
+    Contribution::try_deserialize(&mut account.data.as_slice()).expect("contribution state")
+}
+
+fn verify_current_milestone(env: &mut Env) -> Result<(), String> {
+    let reviewer = copy(&env.reviewer);
+    let reviewer_two = copy(&env.reviewer_two);
+    let founder = copy(&env.founder);
+    submit_milestone(env, &founder, &MILESTONE_ID)?;
+    submit_verdict(env, &reviewer, &MILESTONE_ID, true)?;
+    submit_verdict(env, &reviewer_two, &MILESTONE_ID, true)
+}
+
+#[test]
+fn funding_release_requires_reviewer_approvals_and_takes_fee() {
+    let mut env = setup();
+    let founder = copy(&env.founder);
+    let outsider = copy(&env.outsider);
+    let reviewer = copy(&env.reviewer);
+    let reviewer_two = copy(&env.reviewer_two);
+    let reviewer_two_pk = reviewer_two.pubkey();
+    prepare(&mut env, &[reviewer.pubkey(), reviewer_two_pk], 2).unwrap();
+
+    let campaign_id = [11u8; 16];
+    let milestone = milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID);
+    let goal = 10_000_000u64;
+    create_campaign(&mut env, &founder, &campaign_id, goal, 1_700_000_100, &[(milestone, goal)])
+        .unwrap();
+
+    // Keep-what-you-raise: underfunded campaign still receives and can release.
+    contribute(&mut env, &outsider, &campaign_id, 4_000_000).unwrap();
+    let campaign = read_campaign(&env, &campaign_id);
+    assert_eq!(campaign.total_raised, 4_000_000);
+    assert_eq!(read_contribution(&env, &campaign_id, &outsider.pubkey()).amount, 4_000_000);
+
+    // Milestone not verified + no reviewer approvals yet: release must fail.
+    assert!(release_tranche(&mut env, &outsider, &campaign_id, 0).is_err());
+
+    verify_current_milestone(&mut env).unwrap();
+    assert!(release_tranche(&mut env, &outsider, &campaign_id, 0).is_err());
+
+    // One of two required reviewers approves; release still blocked.
+    approve_release(&mut env, &reviewer, &campaign_id, 0).unwrap();
+    assert!(release_tranche(&mut env, &outsider, &campaign_id, 0).is_err());
+    assert!(approve_release(&mut env, &reviewer, &campaign_id, 0).is_err());
+
+    // Second reviewer approves; release succeeds with a 2% fee.
+    approve_release(&mut env, &reviewer_two, &campaign_id, 0).unwrap();
+    let founder_before = env.svm.get_account(&founder.pubkey()).unwrap().lamports;
+    let admin_before = env.svm.get_account(&env.admin.pubkey()).unwrap().lamports;
+    release_tranche(&mut env, &outsider, &campaign_id, 0).unwrap();
+    let founder_after = env.svm.get_account(&founder.pubkey()).unwrap().lamports;
+    let admin_after = env.svm.get_account(&env.admin.pubkey()).unwrap().lamports;
+
+    assert_eq!(admin_after - admin_before, 80_000);
+    assert_eq!(founder_after - founder_before, 3_920_000);
+    let campaign = read_campaign(&env, &campaign_id);
+    assert_eq!(campaign.total_released, 4_000_000);
+    assert_eq!(campaign.total_fees, 80_000);
+    assert_eq!(campaign.status, CampaignStatus::Completed);
+    assert!(campaign.tranches[0].released);
+    assert_eq!(campaign.tranches[0].release_approvals, 2);
+    assert_eq!(
+        env.svm
+            .get_account(&vault_pda(&campaign_pda(&campaign_id)))
+            .map_or(0, |a| a.lamports),
+        0
+    );
+    assert!(release_tranche(&mut env, &outsider, &campaign_id, 0).is_err());
+}
+
+#[test]
+fn funding_supporter_vote_opens_refunds_after_rejection() {
+    let mut env = setup();
+    let founder = copy(&env.founder);
+    let outsider = copy(&env.outsider);
+    let reviewer = copy(&env.reviewer);
+    let reviewer_three = copy(&env.reviewer_three);
+    let reviewer_two_pk = env.reviewer_two.pubkey();
+    prepare(&mut env, &[reviewer.pubkey(), reviewer_two_pk], 2).unwrap();
+
+    let supporter_three = Keypair::new();
+    env.svm.airdrop(&supporter_three.pubkey(), 10_000_000_000).unwrap();
+
+    let campaign_id = [12u8; 16];
+    let milestone = milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID);
+    create_campaign(&mut env, &founder, &campaign_id, 10_000_000, 1_700_000_100, &[(milestone, 10_000_000)])
+        .unwrap();
+    contribute(&mut env, &outsider, &campaign_id, 4_000_000).unwrap();
+    contribute(&mut env, &reviewer_three, &campaign_id, 3_000_000).unwrap();
+    contribute(&mut env, &supporter_three, &campaign_id, 3_000_000).unwrap();
+
+    // Founder can resubmit a Rejected milestone; votes need it Rejected.
+    submit_milestone(&mut env, &founder, &MILESTONE_ID).unwrap();
+    submit_verdict(&mut env, &reviewer, &MILESTONE_ID, false).unwrap();
+    assert_eq!(read_milestone(&env, &MILESTONE_ID).status, MilestoneStatus::Rejected);
+
+    vote_refund(&mut env, &outsider, &campaign_id, 0).unwrap();
+    let campaign = read_campaign(&env, &campaign_id);
+    assert_eq!(campaign.refund_votes, 4_000_000);
+    assert_eq!(campaign.status, CampaignStatus::Active);
+    assert!(vote_refund(&mut env, &outsider, &campaign_id, 0).is_err());
+
+    vote_refund(&mut env, &reviewer_three, &campaign_id, 0).unwrap();
+    let campaign = read_campaign(&env, &campaign_id);
+    assert_eq!(campaign.status, CampaignStatus::Refunding);
+    assert_eq!(campaign.refund_pool, 10_000_000);
+
+    refund(&mut env, &outsider, &campaign_id).unwrap();
+    assert!(read_contribution(&env, &campaign_id, &outsider.pubkey()).claimed);
+    assert_eq!(
+        env.svm
+            .get_account(&vault_pda(&campaign_pda(&campaign_id)))
+            .map_or(0, |a| a.lamports),
+        6_000_000
+    );
+    assert!(refund(&mut env, &outsider, &campaign_id).is_err());
+}
+
+#[test]
+fn funding_admin_can_open_refunds_on_rejected_milestone() {
+    let mut env = setup();
+    let founder = copy(&env.founder);
+    let outsider = copy(&env.outsider);
+    let reviewer = copy(&env.reviewer);
+    let admin = copy(&env.admin);
+    let reviewer_two_pk = env.reviewer_two.pubkey();
+    prepare(&mut env, &[reviewer.pubkey(), reviewer_two_pk], 2).unwrap();
+
+    let campaign_id = [13u8; 16];
+    let milestone = milestone_pda(&project_pda(&PROJECT_ID), &MILESTONE_ID);
+    create_campaign(&mut env, &founder, &campaign_id, 10_000_000, 1_700_000_100, &[(milestone, 10_000_000)])
+        .unwrap();
+    contribute(&mut env, &outsider, &campaign_id, 10_000_000).unwrap();
+    submit_milestone(&mut env, &founder, &MILESTONE_ID).unwrap();
+    submit_verdict(&mut env, &reviewer, &MILESTONE_ID, false).unwrap();
+
+    // Non-admin cannot open refunds.
+    assert!(admin_open_refunds(&mut env, &outsider, &campaign_id, 0).is_err());
+    admin_open_refunds(&mut env, &admin, &campaign_id, 0).unwrap();
+    let campaign = read_campaign(&env, &campaign_id);
+    assert_eq!(campaign.status, CampaignStatus::Refunding);
+    assert_eq!(campaign.refund_pool, 10_000_000);
+
+    refund(&mut env, &outsider, &campaign_id).unwrap();
+    assert_eq!(
+        env.svm
+            .get_account(&vault_pda(&campaign_pda(&campaign_id)))
+            .map_or(0, |a| a.lamports),
+        0
+    );
 }

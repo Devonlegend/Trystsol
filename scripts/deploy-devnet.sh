@@ -71,6 +71,13 @@ required = {
     "verify_milestone",
     "reject_milestone",
     "expire_round",
+    "create_campaign",
+    "contribute",
+    "approve_release",
+    "release_tranche",
+    "vote_refund",
+    "admin_open_refunds",
+    "refund",
 }
 found = {instruction["name"] for instruction in idl.get("instructions", [])}
 missing = sorted(required - found)

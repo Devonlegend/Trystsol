@@ -72,13 +72,17 @@ export default function ExplorePage() {
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
           Public records show each project&apos;s reviewed claims, milestone evidence,
-          automated facts and on-chain receipts. No wallet or sign-in is needed to
-          read them. Every page shows sources and caveats — there are no scores,
-          rankings or investment advice.
+          automated facts and on-chain receipts, plus Devnet test-mode funding
+          campaigns that release tranches only as verified milestones are approved.
+          No wallet or sign-in is needed to read them. There are no scores, rankings
+          or investment advice.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/preflight" className="btn btn-primary btn-sm">
             Check a token or wallet
+          </Link>
+          <Link href="/campaigns" className="btn btn-secondary btn-sm">
+            Browse funding campaigns
           </Link>
           <Link href="/dashboard" className="btn btn-secondary btn-sm">
             I&apos;m a founder or reviewer

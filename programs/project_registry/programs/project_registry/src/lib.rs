@@ -134,4 +134,60 @@ pub mod project_registry {
     pub fn reject_milestone(ctx: Context<SubmitVerdict>, milestone_id: [u8; 16]) -> Result<()> {
         instructions::review::reject_milestone(ctx, milestone_id)
     }
+
+    // Devnet-only milestone-gated funding sandbox (ADR-0025).
+
+    pub fn create_campaign(
+        ctx: Context<CreateCampaign>,
+        campaign_id: [u8; 16],
+        goal_lamports: u64,
+        deadline: i64,
+        tranches: Vec<TrancheArg>,
+    ) -> Result<()> {
+        instructions::funding::create_campaign(ctx, campaign_id, goal_lamports, deadline, tranches)
+    }
+
+    pub fn contribute(
+        ctx: Context<Contribute>,
+        campaign_id: [u8; 16],
+        amount: u64,
+    ) -> Result<()> {
+        instructions::funding::contribute(ctx, campaign_id, amount)
+    }
+
+    pub fn approve_release(
+        ctx: Context<ApproveRelease>,
+        campaign_id: [u8; 16],
+        tranche_index: u8,
+    ) -> Result<()> {
+        instructions::funding::approve_release(ctx, campaign_id, tranche_index)
+    }
+
+    pub fn release_tranche(
+        ctx: Context<ReleaseTranche>,
+        campaign_id: [u8; 16],
+        tranche_index: u8,
+    ) -> Result<()> {
+        instructions::funding::release_tranche(ctx, campaign_id, tranche_index)
+    }
+
+    pub fn vote_refund(
+        ctx: Context<VoteRefund>,
+        campaign_id: [u8; 16],
+        tranche_index: u8,
+    ) -> Result<()> {
+        instructions::funding::vote_refund(ctx, campaign_id, tranche_index)
+    }
+
+    pub fn admin_open_refunds(
+        ctx: Context<AdminOpenRefunds>,
+        campaign_id: [u8; 16],
+        tranche_index: u8,
+    ) -> Result<()> {
+        instructions::funding::admin_open_refunds(ctx, campaign_id, tranche_index)
+    }
+
+    pub fn refund(ctx: Context<Refund>, campaign_id: [u8; 16]) -> Result<()> {
+        instructions::funding::refund(ctx, campaign_id)
+    }
 }

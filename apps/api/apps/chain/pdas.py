@@ -66,3 +66,34 @@ def verification_pda(milestone_address: str, round_number: int, reviewer_wallet:
             bytes(Pubkey.from_string(reviewer_wallet)),
         ]
     )
+
+
+def campaign_pda(campaign_id: uuid.UUID) -> str:
+    return find_pda([b"campaign", campaign_id.bytes])
+
+
+def vault_pda(campaign_address: str) -> str:
+    return find_pda([b"vault", bytes(Pubkey.from_string(campaign_address))])
+
+
+def contribution_pda(campaign_address: str, contributor_wallet: str) -> str:
+    return find_pda(
+        [
+            b"contribution",
+            bytes(Pubkey.from_string(campaign_address)),
+            bytes(Pubkey.from_string(contributor_wallet)),
+        ]
+    )
+
+
+def release_approval_pda(
+    campaign_address: str, milestone_address: str, reviewer_wallet: str
+) -> str:
+    return find_pda(
+        [
+            b"release_approval",
+            bytes(Pubkey.from_string(campaign_address)),
+            bytes(Pubkey.from_string(milestone_address)),
+            bytes(Pubkey.from_string(reviewer_wallet)),
+        ]
+    )

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnchorProvider, Program } from "@anchor-lang/core";
+import { AnchorProvider, BN, Program } from "@anchor-lang/core";
 import { Connection, PublicKey, type Transaction, type VersionedTransaction } from "@solana/web3.js";
 
 import { apiFetch } from "./api";
@@ -180,6 +180,98 @@ export async function sendIntent(
         project: new PublicKey(accounts.project),
         milestone: new PublicKey(accounts.milestone),
         verification: new PublicKey(accounts.verification),
+        systemProgram: new PublicKey(accounts.system_program),
+      });
+      break;
+    case "create_campaign":
+      builder = methods
+        .createCampaign(
+          bytes(args.campaign_id_hex),
+          new BN(String(args.goal_lamports)),
+          new BN(String(args.deadline)),
+          (args.tranches as { milestone: string; amount: number }[]).map((tranche) => ({
+            milestone: new PublicKey(tranche.milestone),
+            amount: new BN(String(tranche.amount)),
+          })),
+        )
+        .accounts({
+          authority: new PublicKey(accounts.authority),
+          project: new PublicKey(accounts.project),
+          registry: new PublicKey(accounts.registry),
+          campaign: new PublicKey(accounts.campaign),
+          systemProgram: new PublicKey(accounts.system_program),
+        })
+        .remainingAccounts(
+          (accounts.milestones as string[]).map((address) => ({
+            pubkey: new PublicKey(address),
+            isSigner: false,
+            isWritable: false,
+          })),
+        );
+      break;
+    case "contribute":
+      builder = methods
+        .contribute(bytes(args.campaign_id_hex), new BN(String(args.amount)))
+        .accounts({
+          contributor: new PublicKey(accounts.contributor),
+          campaign: new PublicKey(accounts.campaign),
+          contribution: new PublicKey(accounts.contribution),
+          vault: new PublicKey(accounts.vault),
+          systemProgram: new PublicKey(accounts.system_program),
+        });
+      break;
+    case "approve_release":
+      builder = methods
+        .approveRelease(bytes(args.campaign_id_hex), args.tranche_index)
+        .accounts({
+          reviewerWallet: new PublicKey(accounts.reviewer_wallet),
+          registry: new PublicKey(accounts.registry),
+          reviewer: new PublicKey(accounts.reviewer),
+          campaign: new PublicKey(accounts.campaign),
+          milestone: new PublicKey(accounts.milestone),
+          releaseApproval: new PublicKey(accounts.release_approval),
+          systemProgram: new PublicKey(accounts.system_program),
+        });
+      break;
+    case "release_tranche":
+      builder = methods
+        .releaseTranche(bytes(args.campaign_id_hex), args.tranche_index)
+        .accounts({
+          caller: new PublicKey(accounts.caller),
+          campaign: new PublicKey(accounts.campaign),
+          milestone: new PublicKey(accounts.milestone),
+          founder: new PublicKey(accounts.founder),
+          feeRecipient: new PublicKey(accounts.fee_recipient),
+          vault: new PublicKey(accounts.vault),
+          systemProgram: new PublicKey(accounts.system_program),
+        });
+      break;
+    case "vote_refund":
+      builder = methods
+        .voteRefund(bytes(args.campaign_id_hex), args.tranche_index)
+        .accounts({
+          contributor: new PublicKey(accounts.contributor),
+          campaign: new PublicKey(accounts.campaign),
+          milestone: new PublicKey(accounts.milestone),
+          contribution: new PublicKey(accounts.contribution),
+        });
+      break;
+    case "admin_open_refunds":
+      builder = methods
+        .adminOpenRefunds(bytes(args.campaign_id_hex), args.tranche_index)
+        .accounts({
+          admin: new PublicKey(accounts.admin),
+          registry: new PublicKey(accounts.registry),
+          campaign: new PublicKey(accounts.campaign),
+          milestone: new PublicKey(accounts.milestone),
+        });
+      break;
+    case "refund":
+      builder = methods.refund(bytes(args.campaign_id_hex)).accounts({
+        contributor: new PublicKey(accounts.contributor),
+        campaign: new PublicKey(accounts.campaign),
+        contribution: new PublicKey(accounts.contribution),
+        vault: new PublicKey(accounts.vault),
         systemProgram: new PublicKey(accounts.system_program),
       });
       break;

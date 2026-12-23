@@ -193,6 +193,13 @@ def apply_intent(intent: SignedIntent, *, signature: str, slot: int) -> None:
         "milestone.submit": _apply_milestone_submit,
         "milestone.verdict": _apply_milestone_verdict,
         "reviewer.add": _apply_reviewer_add,
+        "funding.create": _apply_funding_create,
+        "funding.contribute": _apply_funding_contribute,
+        "funding.approve_release": _apply_funding_approve_release,
+        "funding.release": _apply_funding_release,
+        "funding.vote_refund": _apply_funding_vote_refund,
+        "funding.admin_open_refunds": _apply_funding_admin_open_refunds,
+        "funding.refund": _apply_funding_refund,
     }.get(intent.intent)
     if handler is None:
         raise IntentError(f"No handler for intent {intent.intent}.", "intent_unknown")
@@ -472,3 +479,282 @@ def _apply_reviewer_add(intent: SignedIntent, *, signature: str, slot: int) -> N
     reviewer.onchain_reviewer_pda = intent.payload["reviewer_pda"]
     reviewer.chain_signature = signature
     reviewer.save(update_fields=["onchain_reviewer_pda", "chain_signature", "updated_at"])
+
+
+def _apply_funding_create(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign, CampaignStatus
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    if campaign.status != CampaignStatus.DRAFT:
+        raise IntentError("Campaign is not awaiting on-chain confirmation.", "invalid_state")
+    campaign.status = CampaignStatus.ACTIVE
+    campaign.chain_signature = signature
+    campaign.chain_slot = slot
+    campaign.save(
+        update_fields=["status", "chain_signature", "chain_slot", "updated_at"]
+    )
+    AuditLog.objects.create(
+        action="funding.campaign_confirmed",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={"signature": signature, "slot": slot},
+    )
+
+
+def _apply_funding_contribute(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign, CampaignStatus, Contribution
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    if campaign.status != CampaignStatus.ACTIVE:
+        raise IntentError("Campaign is not active.", "invalid_state")
+    amount = int(intent.payload["args"]["amount"])
+    wallet = intent.payload["signer"]
+    internal = intent.payload.get("internal", {})
+    contribution = Contribution.objects.filter(
+        campaign=campaign, contributor_wallet=wallet
+    ).first()
+    if contribution is None:
+        Contribution.objects.create(
+            campaign=campaign,
+            contributor_id=internal["user_id"],
+            contributor_wallet=wallet,
+            amount_lamports=amount,
+            contribution_pda=internal.get("contribution_pda", ""),
+            chain_signature=signature,
+            chain_slot=slot,
+        )
+    else:
+        contribution.amount_lamports += amount
+        contribution.chain_signature = signature
+        contribution.chain_slot = slot
+        contribution.save(
+            update_fields=[
+                "amount_lamports",
+                "chain_signature",
+                "chain_slot",
+                "updated_at",
+            ]
+        )
+    campaign.total_raised += amount
+    campaign.chain_signature = signature
+    campaign.chain_slot = slot
+    campaign.save(
+        update_fields=["total_raised", "chain_signature", "chain_slot", "updated_at"]
+    )
+    AuditLog.objects.create(
+        action="funding.contribution_confirmed",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={
+            "signature": signature,
+            "slot": slot,
+            "amount_lamports": amount,
+            "wallet": wallet,
+        },
+    )
+
+
+def _apply_funding_approve_release(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    internal = intent.payload.get("internal", {})
+    tranche = campaign.tranches.select_for_update().get(pk=internal["tranche_id"])
+    if tranche.released:
+        raise IntentError("Tranche is already released.", "invalid_state")
+    tranche.release_approvals += 1
+    tranche.save(update_fields=["release_approvals", "updated_at"])
+    AuditLog.objects.create(
+        action="funding.release_approval_confirmed",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={
+            "signature": signature,
+            "slot": slot,
+            "tranche_id": str(tranche.id),
+            "reviewer_wallet": intent.payload["signer"],
+        },
+    )
+
+
+def _apply_funding_release(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign, CampaignStatus
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    internal = intent.payload.get("internal", {})
+    tranche = campaign.tranches.select_for_update().get(pk=internal["tranche_id"])
+    if tranche.released:
+        raise IntentError("Tranche is already released.", "invalid_state")
+    unreleased = list(
+        campaign.tranches.select_for_update()
+        .filter(released=False)
+        .order_by("order", "created_at")
+    )
+    remaining_total = sum(item.amount_lamports for item in unreleased)
+    vault_balance = max(campaign.total_raised - campaign.total_released, 0)
+    if remaining_total <= 0 or vault_balance <= 0:
+        raise IntentError("Campaign vault has no funds to release.", "invalid_state")
+    if len(unreleased) == 1:
+        released_amount = vault_balance
+    else:
+        released_amount = (vault_balance * tranche.amount_lamports) // remaining_total
+    if released_amount <= 0:
+        raise IntentError("Campaign vault has no funds to release.", "invalid_state")
+    fee_amount = (released_amount * campaign.fee_bps) // 10_000
+    tranche.released = True
+    tranche.released_at = timezone.now()
+    tranche.released_amount = released_amount
+    tranche.fee_amount = fee_amount
+    tranche.chain_signature = signature
+    tranche.save(
+        update_fields=[
+            "released",
+            "released_at",
+            "released_amount",
+            "fee_amount",
+            "chain_signature",
+            "updated_at",
+        ]
+    )
+    campaign.total_released += released_amount
+    campaign.total_fees += fee_amount
+    if len(unreleased) == 1:
+        campaign.status = CampaignStatus.COMPLETED
+    campaign.chain_signature = signature
+    campaign.chain_slot = slot
+    campaign.save(
+        update_fields=[
+            "total_released",
+            "total_fees",
+            "status",
+            "chain_signature",
+            "chain_slot",
+            "updated_at",
+        ]
+    )
+    AuditLog.objects.create(
+        action="funding.tranche_released",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={
+            "signature": signature,
+            "slot": slot,
+            "tranche_id": str(tranche.id),
+            "released_amount": released_amount,
+            "fee_amount": fee_amount,
+        },
+    )
+
+
+def _apply_funding_vote_refund(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign, CampaignStatus, Contribution
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    if campaign.status != CampaignStatus.ACTIVE:
+        raise IntentError("Campaign is not active.", "invalid_state")
+    internal = intent.payload.get("internal", {})
+    contribution = Contribution.objects.select_for_update().get(
+        pk=internal["contribution_id"]
+    )
+    if contribution.voted_refund:
+        raise IntentError("Contribution has already voted.", "invalid_state")
+    contribution.voted_refund = True
+    contribution.save(update_fields=["voted_refund", "updated_at"])
+    campaign.refund_votes += contribution.amount_lamports
+    if campaign.total_raised > 0 and campaign.refund_votes * 2 > campaign.total_raised:
+        campaign.refund_pool = max(campaign.total_raised - campaign.total_released, 0)
+        campaign.status = CampaignStatus.REFUNDING
+    campaign.chain_signature = signature
+    campaign.chain_slot = slot
+    campaign.save(
+        update_fields=[
+            "refund_votes",
+            "refund_pool",
+            "status",
+            "chain_signature",
+            "chain_slot",
+            "updated_at",
+        ]
+    )
+    AuditLog.objects.create(
+        action="funding.refund_vote_confirmed",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={
+            "signature": signature,
+            "slot": slot,
+            "contributor_wallet": contribution.contributor_wallet,
+            "amount_lamports": contribution.amount_lamports,
+            "status": campaign.status,
+        },
+    )
+
+
+def _apply_funding_admin_open_refunds(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign, CampaignStatus
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    if campaign.status != CampaignStatus.ACTIVE:
+        raise IntentError("Campaign is not active.", "invalid_state")
+    campaign.status = CampaignStatus.REFUNDING
+    campaign.refund_pool = max(campaign.total_raised - campaign.total_released, 0)
+    campaign.chain_signature = signature
+    campaign.chain_slot = slot
+    campaign.save(
+        update_fields=[
+            "status",
+            "refund_pool",
+            "chain_signature",
+            "chain_slot",
+            "updated_at",
+        ]
+    )
+    AuditLog.objects.create(
+        action="funding.admin_opened_refunds",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={"signature": signature, "slot": slot, "refund_pool": campaign.refund_pool},
+    )
+
+
+def _apply_funding_refund(intent: SignedIntent, *, signature: str, slot: int) -> None:
+    from apps.funding.models import Campaign, CampaignStatus, Contribution
+
+    campaign = Campaign.objects.select_for_update().get(pk=intent.object_id)
+    if campaign.status != CampaignStatus.REFUNDING:
+        raise IntentError("Campaign is not in refund mode.", "invalid_state")
+    internal = intent.payload.get("internal", {})
+    contribution = Contribution.objects.select_for_update().get(
+        pk=internal["contribution_id"]
+    )
+    if contribution.claimed:
+        raise IntentError("Contribution is already refunded.", "invalid_state")
+    refund_lamports = 0
+    if campaign.total_raised > 0:
+        refund_lamports = (
+            contribution.amount_lamports * campaign.refund_pool
+        ) // campaign.total_raised
+    contribution.claimed = True
+    contribution.refunded_at = timezone.now()
+    contribution.refund_lamports = refund_lamports
+    contribution.refund_signature = signature
+    contribution.save(
+        update_fields=[
+            "claimed",
+            "refunded_at",
+            "refund_lamports",
+            "refund_signature",
+            "updated_at",
+        ]
+    )
+    AuditLog.objects.create(
+        action="funding.refund_confirmed",
+        object_type="campaign",
+        object_id=str(campaign.id),
+        metadata={
+            "signature": signature,
+            "slot": slot,
+            "contribution_id": str(contribution.id),
+            "refund_lamports": refund_lamports,
+        },
+    )

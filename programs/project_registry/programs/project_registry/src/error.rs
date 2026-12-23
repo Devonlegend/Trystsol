@@ -48,4 +48,42 @@ pub enum RegistryError {
     NoPendingAuthority,
     #[msg("No pending registry admin transfer exists for this signer.")]
     NoPendingAdmin,
+    #[msg("Campaign is not active.")]
+    CampaignNotActive,
+    #[msg("Campaign is not in refund mode.")]
+    CampaignNotRefunding,
+    #[msg("The contribution window for this campaign is closed.")]
+    ContributionClosed,
+    #[msg("Tranche amounts must add up to the campaign goal.")]
+    GoalMismatch,
+    #[msg("Between 1 and 5 tranches are required and each must be positive.")]
+    InvalidTranches,
+    #[msg("Tranche index is invalid or already released.")]
+    InvalidTranche,
+    #[msg("Milestone is not verified for release.")]
+    MilestoneNotVerified,
+    #[msg("Milestone does not belong to this campaign.")]
+    MilestoneMismatch,
+    #[msg("Milestone is not rejected.")]
+    MilestoneNotRejected,
+    #[msg("Refunds are not available for this campaign.")]
+    RefundNotAvailable,
+    #[msg("Contribution has already been refunded.")]
+    AlreadyRefunded,
+    #[msg("Contribution amount must be positive.")]
+    ContributionAmountZero,
+    #[msg("Arithmetic overflow.")]
+    MathOverflow,
+    #[msg("Tranche has not received enough reviewer release approvals.")]
+    ReleaseNotApproved,
+    #[msg("Tranche already has enough reviewer release approvals.")]
+    ReleaseAlreadyApproved,
+    #[msg("Contribution has already voted for a refund.")]
+    AlreadyVoted,
+    #[msg("Refund vote is not allowed for this campaign or tranche.")]
+    RefundVoteNotAllowed,
+    #[msg("Campaign vault has no funds to release.")]
+    VaultEmpty,
+    #[msg("Invalid fee recipient.")]
+    InvalidFeeRecipient,
 }

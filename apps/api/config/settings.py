@@ -43,6 +43,9 @@ env = environ.Env(
     LAUNCH_BRIDGE_URL=(str, ""),
     LAUNCH_BRIDGE_COMMAND=(str, ""),
     LAUNCH_BRIDGE_TIMEOUT=(int, 60),
+    FUNDING_ENABLED=(bool, True),
+    FUNDING_FEE_BPS=(int, 200),
+    FUNDING_FEE_RECIPIENT=(str, ""),
     PUBLIC_API_BASE_URL=(str, ""),
     MEDIA_ROOT=(str, ""),
 )
@@ -76,6 +79,7 @@ INSTALLED_APPS = [
     "apps.passport",
     "apps.proof_engine",
     "apps.launch",
+    "apps.funding",
     "apps.project_pulse",
     "apps.preflight",
     "apps.tokenomics",
@@ -238,6 +242,10 @@ DBC_POOL_CONFIG = env("DBC_POOL_CONFIG")
 LAUNCH_BRIDGE_URL = env("LAUNCH_BRIDGE_URL")
 LAUNCH_BRIDGE_COMMAND = env("LAUNCH_BRIDGE_COMMAND")
 LAUNCH_BRIDGE_TIMEOUT = env("LAUNCH_BRIDGE_TIMEOUT")
+
+FUNDING_ENABLED = env("FUNDING_ENABLED")
+FUNDING_FEE_BPS = env("FUNDING_FEE_BPS")
+FUNDING_FEE_RECIPIENT = env("FUNDING_FEE_RECIPIENT")
 
 LOGGING = {
     "version": 1,
