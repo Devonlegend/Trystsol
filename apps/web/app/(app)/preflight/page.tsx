@@ -76,9 +76,10 @@ export default function PreflightPage() {
         </p>
         <h1 className="text-2xl font-semibold">Check before you interact</h1>
         <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
-          Paste a token mint or wallet address — Devnet or Mainnet — to see sourced
-          facts: authorities, Token-2022 extensions, holder concentration, declared
-          labels and tokenomics. Every check shows its source and fetch time. There
+          Paste a token mint or wallet address (Devnet or Mainnet) to see sourced
+          facts: authorities, Token-2022 extensions, holder concentration, Mainnet
+          market liquidity, declared labels and tokenomics. Every check shows its
+          source and fetch time. There
           is no score, ranking or verdict, and TrystSol never signs or submits
           anything.
         </p>

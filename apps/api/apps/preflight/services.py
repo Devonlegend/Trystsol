@@ -28,6 +28,7 @@ SECTIONS = [
     ("contract", "Contract and mint"),
     ("tokenomics", "Supply and allocation"),
     ("wallets", "Wallets and holders"),
+    ("market", "Market liquidity"),
     ("transaction", "Unsigned transaction"),
 ]
 
@@ -219,6 +220,9 @@ def _collect(*, chain, mint, wallet, transaction, project, now):
                     mint=mint, chain=chain, facts=facts, now=now
                 )
                 sections["wallets"].append(concentration)
+        sections["market"].append(
+            checks.liquidity_check(mint=mint, chain=chain, now=now)
+        )
 
     if wallet:
         sections["wallets"].append(

@@ -246,6 +246,9 @@ const KEY_LABELS: Record<string, string> = {
   error: "Error",
   metadata: "Metadata",
   text_preview: "Text preview",
+  liquidity_usd: "Liquidity (USD)",
+  attention_below_usd: "Attention below (USD)",
+  block_id: "Block id",
 };
 
 function humanizeKey(key: string): string {
@@ -336,6 +339,13 @@ function ScalarValue({
     );
   }
   if (typeof value === "number") {
+    if (keyName && keyName.endsWith("_usd")) {
+      return (
+        <span>
+          ${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+        </span>
+      );
+    }
     if (
       keyName &&
       (keyName.endsWith("_time") || keyName.endsWith("_at")) &&
@@ -555,11 +565,11 @@ function describeCheck(check: PreflightCheck, decimals: number): string {
     case "contract.mint_authority":
       return o.mint_authority
         ? `A mint authority is set (${addr(o.mint_authority)}); that wallet can create more supply.`
-        : "No mint authority is set — new supply cannot be minted.";
+        : "No mint authority is set; new supply cannot be minted.";
     case "contract.freeze_authority":
       return o.freeze_authority
         ? `A freeze authority is set (${addr(o.freeze_authority)}); that wallet can freeze token accounts.`
-        : "No freeze authority is set — accounts cannot be frozen by an authority.";
+        : "No freeze authority is set; accounts cannot be frozen by an authority.";
     case "contract.token_program":
       return `This mint is owned by ${o.token_program ?? "an unknown program"} (${addr(
         o.owner_program,
@@ -582,10 +592,10 @@ function describeCheck(check: PreflightCheck, decimals: number): string {
         return "No Metaplex metadata account was found, so mutability could not be checked.";
       }
       if (o.is_mutable === true) {
-        return `Metadata is mutable by ${addr(o.update_authority)} — it can be changed later.`;
+        return `Metadata is mutable by ${addr(o.update_authority)}; it can be changed later.`;
       }
       if (o.is_mutable === false) {
-        return "Metadata is immutable — the update authority cannot change it.";
+        return "Metadata is immutable; the update authority cannot change it.";
       }
       return "Metadata was found but could not be decoded; mutability is unknown.";
     case "tokenomics.supply":
@@ -597,6 +607,22 @@ function describeCheck(check: PreflightCheck, decimals: number): string {
         return "No project wallet labels were declared, so team/insider allocations cannot be inferred from chain data.";
       }
       return `${labels.length} declared wallet label(s); ${matched.length} matched the sampled top holders. Labels are declarations, not ownership proof.`;
+    }
+    case "market.liquidity": {
+      if (check.status === "not_applicable") {
+        return "Market liquidity is only observed for Mainnet mints; Devnet tokens have no real trading market.";
+      }
+      if (o.liquidity_usd === undefined || o.liquidity_usd === null) {
+        return "Market liquidity could not be observed from Jupiter, so it is unknown.";
+      }
+      const usd = (raw: unknown) =>
+        Number(raw).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      const value = `$${usd(o.liquidity_usd)}`;
+      const threshold = `$${usd(o.attention_below_usd ?? 0)}`;
+      if (check.status === "attention") {
+        return `Jupiter reports about ${value} of liquidity, below the ${threshold} review convention for limited liquidity. Provider-reported pool value is not order-book depth or a verdict.`;
+      }
+      return `Jupiter reports about ${value} of liquidity, above the ${threshold} review convention. Provider-reported pool value is not order-book depth or a verdict.`;
     }
     case "wallets.concentration":
       if (o.top1_pct === undefined) {
@@ -686,7 +712,7 @@ function describeCheck(check: PreflightCheck, decimals: number): string {
     }.`;
   }
   if (check.status === "unknown") {
-    return "This check could not be completed, so the fact is unknown — unknown is not a clean result.";
+    return "This check could not be completed, so the fact is unknown; unknown is not a clean result.";
   }
   if (check.status === "not_applicable") {
     return "This check does not apply to this mint or subject.";
@@ -841,7 +867,7 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
           <ul className="mt-2 space-y-1 text-xs">
             {report.declared_labels.map((label) => (
               <li key={label.id} className="break-all">
-                <span className="font-mono">{label.wallet}</span> —{" "}
+                <span className="font-mono">{label.wallet}</span>:{" "}
                 <span className="font-medium">{label.role}</span>
                 {label.note ? ` · ${label.note}` : ""}
               </li>
@@ -932,7 +958,7 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
                       </td>
                       <td className="py-1 pr-3 font-mono">{bucket.declared_amount}</td>
                       <td className="py-1 pr-3 font-mono">
-                        {bucket.observed_amount ?? "—"}
+                        {bucket.observed_amount ?? "N/A"}
                         {bucket.observed_pct !== null
                           ? ` (${bucket.observed_pct}%)`
                           : ""}
@@ -942,7 +968,7 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
                           ? `${bucket.unvested ?? "?"} unvested${
                               bucket.escrow_backed ? " · backed" : " · not backed"
                             }`
-                          : "—"}
+                          : "N/A"}
                       </td>
                       <td className="py-1 pr-3">
                         {bucket.escrow ? (
@@ -956,7 +982,7 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
                                 : ""}
                           </span>
                         ) : (
-                          "—"
+                          "N/A"
                         )}
                       </td>
                       <td className="py-1">

@@ -1,7 +1,8 @@
 # ADR-0018: Launch pre-flight is facts-only and Devnet-only
 
 - **Status:** Accepted (2026-12-01); amended by ADR-0023 (2026-12-19) to allow
-  read-only Mainnet pre-flight while keeping Devnet as the default.
+  read-only Mainnet pre-flight while keeping Devnet as the default, and by
+  ADR-0024 (2026-12-19) to add a sourced Mainnet liquidity observation.
 - **Date:** 2026-12-01
 
 ## Context

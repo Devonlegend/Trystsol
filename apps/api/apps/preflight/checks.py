@@ -16,7 +16,7 @@ from django.utils import timezone
 from solders.pubkey import Pubkey
 from solders.transaction import Transaction, VersionedTransaction
 
-from apps.integrations import solana_rpc
+from apps.integrations import jupiter, solana_rpc
 
 OK = "no_issue_observed"
 ATTENTION = "attention"
@@ -65,6 +65,7 @@ ALLOWED_PROGRAMS = {
 TOP1_ATTENTION_PCT = 20.0
 TOP10_ATTENTION_PCT = 50.0
 HOLDER_SAMPLE = 10
+LIQUIDITY_ATTENTION_USD = 10_000.0
 
 
 def check(
@@ -446,6 +447,89 @@ def declared_allocation_check(
             "These roles are declared by the project and are not verified by TrystSol. "
             "Only holders inside the top sample are matched; an empty match is not proof "
             "that no such wallet exists."
+        ),
+        fetched_at=now,
+    )
+
+
+# --- Market liquidity -------------------------------------------------------
+
+
+def liquidity_check(*, mint: str, chain: str, now: dt.datetime) -> dict:
+    source = "Jupiter Price API"
+    source_url = f"https://jup.ag/tokens/{mint}"
+    if chain != "mainnet":
+        return check(
+            key="market.liquidity",
+            label="Market liquidity",
+            status=NA,
+            observed={"reason": "Devnet has no real trading market."},
+            source=source,
+            source_url="",
+            caveat=(
+                "Market liquidity is only observed for Mainnet mints. Devnet tokens "
+                "are test assets and have no real trading market."
+            ),
+            fetched_at=now,
+        )
+
+    try:
+        price = jupiter.fetch_price(mint)
+    except jupiter.IntegrationError as exc:
+        return check(
+            key="market.liquidity",
+            label="Market liquidity",
+            status=UNKNOWN,
+            observed={"error": str(exc)},
+            source=source,
+            source_url=source_url,
+            caveat=(
+                "Liquidity could not be observed from Jupiter. Missing data is not a "
+                "clean result."
+            ),
+            fetched_at=now,
+        )
+
+    raw_liquidity = (price or {}).get("liquidity")
+    try:
+        liquidity = float(raw_liquidity) if raw_liquidity is not None else None
+    except (TypeError, ValueError):
+        liquidity = None
+    if liquidity is None or liquidity < 0:
+        return check(
+            key="market.liquidity",
+            label="Market liquidity",
+            status=UNKNOWN,
+            observed={
+                "liquidity_usd": raw_liquidity,
+                "reason": "Jupiter did not return a numeric liquidity value.",
+            },
+            source=source,
+            source_url=source_url,
+            caveat=(
+                "Jupiter did not report a usable liquidity value for this mint, so "
+                "liquidity is unknown. Missing data is not a clean result."
+            ),
+            fetched_at=now,
+        )
+
+    limited = liquidity < LIQUIDITY_ATTENTION_USD
+    return check(
+        key="market.liquidity",
+        label="Market liquidity",
+        status=ATTENTION if limited else OK,
+        observed={
+            "liquidity_usd": round(liquidity, 2),
+            "attention_below_usd": LIQUIDITY_ATTENTION_USD,
+            "block_id": (price or {}).get("blockId"),
+        },
+        source=source,
+        source_url=source_url,
+        caveat=(
+            "Jupiter's reported liquidity across tracked markets at fetch time. This "
+            "is not order-book depth, executable price impact or a TrystSol valuation, "
+            "and it can change quickly. The threshold is a display convention, not a "
+            "safety line or buy/avoid signal."
         ),
         fetched_at=now,
     )

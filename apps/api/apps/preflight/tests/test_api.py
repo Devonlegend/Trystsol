@@ -85,6 +85,10 @@ class PreflightApiTests(TestCase):
             services.rpc_facts, "get_mint_facts", return_value=mainnet_facts
         ) as get_facts, patch.object(
             checks.solana_rpc, "call", side_effect=fake_call
+        ), patch.object(
+            checks.jupiter,
+            "fetch_price",
+            return_value={"liquidity": 50000, "blockId": 123},
         ):
             response = self.client.post(
                 "/api/preflight/", {"chain": "mainnet", "mint": MINT}, format="json"
@@ -100,6 +104,34 @@ class PreflightApiTests(TestCase):
             for item in section["checks"]
         }
         self.assertIn("Solana Mainnet RPC", sources)
+        liquidity = {
+            item["id"]: item
+            for section in body["sections"]
+            for item in section["checks"]
+        }["market.liquidity"]
+        self.assertEqual(liquidity["status"], checks.OK)
+
+    def test_mainnet_limited_liquidity_needs_attention(self):
+        mainnet_facts = {**FACTS, "chain": "mainnet", "source": "Solana Mainnet RPC"}
+        with patch.object(
+            services.rpc_facts, "get_mint_facts", return_value=mainnet_facts
+        ), patch.object(
+            checks.solana_rpc, "call", side_effect=fake_call
+        ), patch.object(
+            checks.jupiter,
+            "fetch_price",
+            return_value={"liquidity": 2500, "blockId": 123},
+        ):
+            response = self.client.post(
+                "/api/preflight/", {"chain": "mainnet", "mint": MINT}, format="json"
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        liquidity = {
+            item["id"]: item
+            for section in response.json()["sections"]
+            for item in section["checks"]
+        }["market.liquidity"]
+        self.assertEqual(liquidity["status"], checks.ATTENTION)
 
     def test_unsupported_chain_is_rejected(self):
         response = self.client.post(

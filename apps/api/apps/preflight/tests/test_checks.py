@@ -199,6 +199,73 @@ class ConcentrationTests(SimpleTestCase):
         self.assertEqual(holders, [])
 
 
+class LiquidityTests(SimpleTestCase):
+    def test_devnet_liquidity_is_not_applicable(self):
+        from django.utils import timezone
+
+        with patch.object(checks.jupiter, "fetch_price") as fetch_price:
+            check = checks.liquidity_check(
+                mint="So11111111111111111111111111111111111111112",
+                chain="devnet",
+                now=timezone.now(),
+            )
+        self.assertEqual(check["status"], checks.NA)
+        fetch_price.assert_not_called()
+
+    def test_limited_mainnet_liquidity_needs_attention(self):
+        from django.utils import timezone
+
+        price = {"liquidity": 5000, "blockId": 123}
+        with patch.object(checks.jupiter, "fetch_price", return_value=price):
+            check = checks.liquidity_check(
+                mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                chain="mainnet",
+                now=timezone.now(),
+            )
+        self.assertEqual(check["status"], checks.ATTENTION)
+        self.assertEqual(check["observed"]["liquidity_usd"], 5000.0)
+        self.assertEqual(check["observed"]["attention_below_usd"], checks.LIQUIDITY_ATTENTION_USD)
+
+    def test_sufficient_mainnet_liquidity_is_no_issue(self):
+        from django.utils import timezone
+
+        price = {"liquidity": 50000, "blockId": 123}
+        with patch.object(checks.jupiter, "fetch_price", return_value=price):
+            check = checks.liquidity_check(
+                mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                chain="mainnet",
+                now=timezone.now(),
+            )
+        self.assertEqual(check["status"], checks.OK)
+
+    def test_missing_liquidity_is_unknown(self):
+        from django.utils import timezone
+
+        with patch.object(checks.jupiter, "fetch_price", return_value=None):
+            check = checks.liquidity_check(
+                mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                chain="mainnet",
+                now=timezone.now(),
+            )
+        self.assertEqual(check["status"], checks.UNKNOWN)
+
+    def test_jupiter_error_is_unknown(self):
+        from django.utils import timezone
+
+        from apps.integrations import jupiter
+
+        with patch.object(
+            checks.jupiter, "fetch_price", side_effect=jupiter.IntegrationError("rate limit")
+        ):
+            check = checks.liquidity_check(
+                mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+                chain="mainnet",
+                now=timezone.now(),
+            )
+        self.assertEqual(check["status"], checks.UNKNOWN)
+        self.assertIn("rate limit", check["observed"]["error"])
+
+
 class RpcErrorTests(SimpleTestCase):
     def test_rate_limit_has_a_clear_message(self):
         from unittest.mock import patch
