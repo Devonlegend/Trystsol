@@ -81,7 +81,7 @@ domains or add a private RPC:
 
 | Variable | Default | Notes |
 | -------- | ------- | ----- |
-| `DJANGO_ALLOWED_HOSTS` | `api.trystsol.xyz,localhost,127.0.0.1` | `localhost` keeps the container healthcheck working; do not use `*` (production guard rejects it). |
+| `DJANGO_ALLOWED_HOSTS` | `api.trystsol.xyz,api,localhost,127.0.0.1` | `api` allows the indexer's internal `http://api:8000` calls; `localhost` keeps the container healthcheck working. Do not use `*` (production guard rejects it). |
 | `CORS_ALLOWED_ORIGINS` | `https://trystsol.xyz` | Must be `https://`. Add `https://www.trystsol.xyz` here if you add a www domain. |
 | `SIWS_DOMAIN` | `trystsol.xyz` | Must match the browser origin exactly (no scheme). |
 | `SIWS_URI` | `https://trystsol.xyz` | |
