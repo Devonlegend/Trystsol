@@ -89,6 +89,7 @@ interface ManagedProject {
   deployment_url: string;
   treasury_wallet: string;
   treasury_chain: "devnet" | "mainnet";
+  founder?: { id: string; display_name: string };
   progress: { verified: number; total: number; percentage: number; basis: string };
   roadmaps: { id: string; title: string; description: string; order: number }[];
   milestones: Milestone[];
@@ -479,6 +480,15 @@ export default function ManageProjectPage() {
 
         <div className="border-t border-zinc-900/[0.12] dark:border-white/10 pt-4">
           <h3 className="font-medium">GitHub repository proof</h3>
+          {project.founder ? (
+            <p className="text-xs text-zinc-500">
+              Proven repositories appear on the{" "}
+              <Link href={`/builders/${project.founder.id}`} className="underline">
+                Builder Passport
+              </Link>
+              .
+            </p>
+          ) : null}
           {githubStatus?.linked ? (
             <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
               Linked:{" "}
@@ -575,7 +585,7 @@ export default function ManageProjectPage() {
                     }
                     className="btn btn-success btn-sm"
                   >
-                    I committed it — verify proof
+                    I committed it: verify proof
                   </button>
                 </>
               ) : null}

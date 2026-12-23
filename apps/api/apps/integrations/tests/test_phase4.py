@@ -15,6 +15,7 @@ from apps.decision_pages import services as decision_services
 from apps.integrations import github, jupiter, rpc_facts, services as integration_services, treasury
 from apps.integrations.models import GitHubAccount, GitHubProofChallenge, TokenCache
 from apps.milestones.models import Milestone, MilestoneStatus
+from apps.passport.models import BuilderContribution
 from apps.passport.services import builder_passport
 from apps.projects.models import ApplicationStatus, Project
 
@@ -276,7 +277,7 @@ class DecisionPayloadTests(IntegrationTestCase):
 
 class PassportTests(IntegrationTestCase):
     def test_passport_uses_only_multi_review_verified_milestones(self):
-        Milestone.objects.create(
+        verified = Milestone.objects.create(
             project=self.project,
             title="Verified",
             description="A verified milestone.",
@@ -285,7 +286,7 @@ class PassportTests(IntegrationTestCase):
             required_approvals=2,
             created_by=self.founder,
         )
-        Milestone.objects.create(
+        single = Milestone.objects.create(
             project=self.project,
             title="Single review",
             description="A legacy single-review milestone.",
@@ -294,6 +295,13 @@ class PassportTests(IntegrationTestCase):
             required_approvals=1,
             created_by=self.founder,
         )
+        for milestone in (verified, single):
+            BuilderContribution.objects.create(
+                builder=self.founder,
+                project=self.project,
+                milestone=milestone,
+                verified_at=timezone.now(),
+            )
         passport = builder_passport(self.founder)
         self.assertEqual(passport["verified_milestones"], 1)
         self.assertEqual(passport["entries"][0]["milestone"]["title"], "Verified")

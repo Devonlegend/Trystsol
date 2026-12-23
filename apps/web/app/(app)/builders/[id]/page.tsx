@@ -7,12 +7,25 @@ import { useParams } from "next/navigation";
 import { DataOrigin, Notice } from "@/components/Badges";
 import { apiFetch } from "@/lib/api";
 
+interface GitHubProof {
+  repo_url: string;
+  repo_owner: string;
+  repo_name: string;
+  github_login: string;
+  proof_method: string;
+  verified_at: string;
+  caveat: string;
+}
+
 interface Passport {
   builder: { id: string; display_name: string };
   verified_milestones: number;
   projects_with_verified_milestones: number;
+  proven_repositories: number;
+  github_repos: ({ project: { id: string; name: string; slug: string } } & GitHubProof)[];
   entries: {
     project: { id: string; name: string; slug: string };
+    role: string;
     milestone: {
       id: string;
       title: string;
@@ -26,9 +39,11 @@ interface Passport {
       created_at: string;
       chain_signature: string;
     }[];
+    github: GitHubProof | null;
   }[];
   generated_at: string;
   notice: string;
+  github_caveat: string;
 }
 
 export default function BuilderPassportPage() {
@@ -69,12 +84,45 @@ export default function BuilderPassportPage() {
         <h1 className="text-3xl font-semibold">{passport.builder.display_name}</h1>
         <p className="text-zinc-700 dark:text-zinc-300">
           {passport.verified_milestones} verified milestone(s) across{" "}
-          {passport.projects_with_verified_milestones} project(s).
+          {passport.projects_with_verified_milestones} project(s)
+          {passport.proven_repositories > 0
+            ? ` · ${passport.proven_repositories} proven repository(ies)`
+            : ""}
+          .
         </p>
         <DataOrigin value="devnet" />
       </header>
 
       <Notice>{passport.notice}</Notice>
+
+      {passport.github_repos.length > 0 ? (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Proven repositories</h2>
+          <ul className="space-y-1 text-sm">
+            {passport.github_repos.map((repo) => (
+              <li key={`${repo.project.id}:${repo.repo_url}`}>
+                <a
+                  href={repo.repo_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  {repo.repo_owner}/{repo.repo_name}
+                </a>{" "}
+                <span className="text-xs text-zinc-500">
+                  for{" "}
+                  <Link href={`/projects/${repo.project.slug}`} className="underline">
+                    {repo.project.name}
+                  </Link>{" "}
+                  · verified {new Date(repo.verified_at).toLocaleDateString()}
+                  {repo.github_login ? ` · repo owner ${repo.github_login}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-zinc-500">{passport.github_caveat}</p>
+        </section>
+      ) : null}
 
       {passport.entries.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">No verified milestones yet.</p>
@@ -94,6 +142,20 @@ export default function BuilderPassportPage() {
               {new Date(entry.milestone.verified_at).toLocaleDateString()}
             </span>
           </div>
+          {entry.github ? (
+            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
+              Repository:{" "}
+              <a
+                href={entry.github.repo_url}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                {entry.github.repo_owner}/{entry.github.repo_name}
+              </a>{" "}
+              · control proven {new Date(entry.github.verified_at).toLocaleDateString()}
+            </p>
+          ) : null}
           <ul className="mt-2 space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
             {entry.reviews.map((review) => (
               <li key={`${review.created_at}:${review.reviewer_wallet}`}>

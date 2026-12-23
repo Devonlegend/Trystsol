@@ -449,6 +449,23 @@ def _apply_milestone_verdict(intent: SignedIntent, *, signature: str, slot: int)
         update_fields=["status", "chain_signature", "chain_slot", "chain_status", "updated_at"]
     )
 
+    if milestone.status == MilestoneStatus.VERIFIED and required >= 2:
+        # Imported lazily to keep the chain app decoupled from passport at import time.
+        from apps.passport.models import BuilderContribution, ContributionRole
+
+        BuilderContribution.objects.get_or_create(
+            builder_id=milestone.project.founder_id,
+            milestone=milestone,
+            role=ContributionRole.FOUNDER,
+            defaults={
+                "project_id": milestone.project_id,
+                "source": "verified_milestone",
+                "verified_at": timezone.now(),
+                "chain_signature": signature,
+                "chain_slot": slot,
+            },
+        )
+
 
 def _apply_reviewer_add(intent: SignedIntent, *, signature: str, slot: int) -> None:
     reviewer = Reviewer.objects.select_for_update().get(pk=intent.object_id)
