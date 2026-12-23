@@ -1,8 +1,9 @@
-# Development Status — TrystSol
+# Development Status: TrystSol
 
-**Last updated:** 2026-12-19
-**Current phase:** Phase 0-5 MVP complete on Devnet, with product decisions D1-D5
-recorded, a deterministic Proof Engine v1 (GitHub/Solana/document/deployment
+**Last updated:** 2026-12-21
+**Current phase:** Phase 0-5 MVP complete on Devnet, plus the Devnet-only
+milestone-gated funding sandbox (ADR-0025; D1/D4 amended, D6 recorded), with
+product decisions D1-D5 recorded, a deterministic Proof Engine v1 (GitHub/Solana/document/deployment
 checks, stored evidence uploads), Project Pulse v1 (scheduled observations),
 launch pre-flight with declared tokenomics verification, structured criteria
 shadow evaluation with opt-in automated attestors, and a Devnet-only Meteora DBC
@@ -20,39 +21,39 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 
 ## Completed phases
 
-- **Phase 0 — Vertical slice.** Built, amended per ADR-0007, and demonstrated on
+- **Phase 0: Vertical slice.** Built, amended per ADR-0007, and demonstrated on
   Solana Devnet. See `docs/PHASE0_REPORT.md`.
-- **Phase 1 — Foundation.** Docker Compose stack, Celery worker/beat, production
+- **Phase 1: Foundation.** Docker Compose stack, Celery worker/beat, production
   settings guard, CI with audits, and audit triage. See `docs/PHASE1_REPORT.md`.
-- **Phase 2 — Full program.** Governance and metadata/status instructions, 19 Anchor
+- **Phase 2: Full program.** Governance and metadata/status instructions, 19 Anchor
   tests, deployment script, IDL published and Devnet upgrade verified. See
   `docs/PHASE2_REPORT.md`.
-- **Phase 3 — Proof-of-Build.** Roadmaps, multi-item evidence, reviewer comments,
+- **Phase 3: Proof-of-Build.** Roadmaps, multi-item evidence, reviewer comments,
   disputes, completion percentage and public progress page. 31 backend tests and a
   Devnet E2E. See `docs/PHASE3_REPORT.md`.
-- **Phase 4 — Decision pages and integrations.** Jupiter, Mainnet mint facts, GitHub
+- **Phase 4: Decision pages and integrations.** Jupiter, Mainnet mint facts, GitHub
   signed-file proof, two-tier decision pages and Builder Passport. 46 backend tests.
   See `docs/PHASE4_REPORT.md`.
-- **Phase 5 — Hardening.** httpOnly refresh sessions, memory-only access tokens,
+- **Phase 5: Hardening.** httpOnly refresh sessions, memory-only access tokens,
   general throttles, URI validation, security headers, noindex/staging stance, admin
   dispute UI, runbook and final Devnet demonstration. See `docs/PHASE5_REPORT.md`.
-- **Phase 5.1 — Assessment.** Full conformance review against the master
+- **Phase 5.1: Assessment.** Full conformance review against the master
   specification in `docs/IMPLEMENTATION_ASSESSMENT.md`, and the Gate S launch/Swap
   investigation in `docs/GATE_S_REPORT.md`. No code changes.
-- **Phase 5.2 — Trust hardening.** Append-only reviewer conflict declarations (a
+- **Phase 5.2: Trust hardening.** Append-only reviewer conflict declarations (a
   verdict now requires a declaration and is blocked by a declared conflict), an
   expanded evidence-type taxonomy, the CI Redis fix and full-suite CI. **65 backend
   tests.**
-- **Phase 5.3 — Proof Engine v1.** Deterministic GitHub, Solana, document and
+- **Phase 5.3: Proof Engine v1.** Deterministic GitHub, Solana, document and
   deployment validators; append-only `EvidenceValidation`; SSRF-guarded fetcher;
   Celery auto-run after submission confirmation; reviewer report API and dashboard.
   **99 backend tests.** AI and sandboxed test execution remain future work.
-- **Phase 5.4 — Project Pulse v1.** Scheduled observations for milestone progress,
+- **Phase 5.4: Project Pulse v1.** Scheduled observations for milestone progress,
   GitHub activity, deployment availability, declared treasury, token facts and the
   on-chain registry; append-only metrics with observed/claim/missing statuses;
   public pulse API and project-page panel. **114 backend tests.** No streaming or
   alerts.
-- **Phase 5.5 — Launch pre-flight (Devnet).** Read-only pre-flight for a Devnet
+- **Phase 5.5: Launch pre-flight (Devnet).** Read-only pre-flight for a Devnet
   mint, wallet or unsigned transaction: authorities, Token-2022 extensions, metadata
   mutability, holder concentration, creator/funding history and decoded
   transaction programs. Founder label proposals with admin approval and append-only
@@ -60,7 +61,7 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   verified against observed balances, with a declared-basis circulating figure only
   when coverage is complete. No score, no signing and no provider calls; Gate S is
   unchanged.
-- **Phase 5.6 — Structured criteria, automated attestors and Devnet launch adapter.**
+- **Phase 5.6: Structured criteria, automated attestors and Devnet launch adapter.**
   Criteria specs (schema 1) with canonical hashing and append-only shadow
   evaluation; opt-in `automation_mode` with threshold automated attestors and a
   separate `attestor_sign` process; provider-neutral LaunchProvider with a
@@ -69,22 +70,59 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
   pool `J9STbbDoHnWzvrjoi7WbY4aQas8RmCaLMXiWQgcnc22a`, config
   `12kE9mqwHiL8o1apce1JwAv8TGssrDj1npALmpYjdQ9H`, tx
   `6pN59vCyJM5WdabZgg5YVCtT7Ft2C5gKwd8oRb7cDtuy4No34EmBeXPjiK1VErEUTSUaVn2ksefd4Y25oRaQNTE`.
-- **Phase 5.7 — UX and moderation hardening.** Stored evidence file uploads with
+- **Phase 5.7: UX and moderation hardening.** Stored evidence file uploads with
   magic-byte sniffing, server-side SHA-256, private staging and public download
   after submission; in-app admin moderation queue for wallet labels and tokenomics
   plans; structured criteria spec builder with example; simplified one-box
   pre-flight; human-readable tokenomics inputs (tokens + decimals + percentages);
   launch pool-config override and automatic token metadata JSON hosting (no URI
   input for average users); launch-bridge tests and CI job.
-- **Phase 5.8 — Regular-user entry and Mainnet pre-flight.** Public `/explore`
+- **Phase 5.8: Regular-user entry and Mainnet pre-flight.** Public `/explore`
   page for approved project records with search and pre-flight links; marketing
   and app navigation reframed around readers (no wallet needed); pre-flight now
   accepts `chain=mainnet` with the same facts-only contract, chain-aware caveats
   and a Devnet/Mainnet toggle (ADR-0023); rate-limit errors report a clear
   private-RPC message. Read-only; Gate S and Phase 6 unchanged. **262 backend
   tests.**
+- **Phase 5.9: Devnet milestone-gated funding sandbox.** Everyday supporters can
+  pledge valueless Devnet SOL into an on-chain campaign vault. Keep-what-you-raise:
+  verified milestones release pro-rata from the vault after the milestone's
+  reviewers approve release on-chain (`approve_release`, M-of-N reviewer multisig);
+  a 2% platform fee is taken on each released tranche. A Rejected milestone allows
+  founder resubmission, a contribution-weighted supporter vote (`vote_refund`) to
+  open refunds, or the admin to open refunds (`admin_open_refunds`). Campaigns can
+  optionally link to a confirmed Devnet token launch. New `project_registry`
+  instructions (`create_campaign`, `contribute`, `approve_release`,
+  `release_tranche`, `vote_refund`, `admin_open_refunds`, `refund`; 24 total)
+  deployed to Devnet; new Django `apps.funding` API/services/confirm handlers; and
+  web UI (`/dashboard/campaigns` plus a funding panel on project pages). Test SOL
+  only, labelled test-mode; no real-money funding. **276 backend tests; 22 Anchor
+  LiteSVM tests.**
 
 ## Implemented features
+
+### Milestone-gated funding sandbox (Devnet, test SOL only)
+- `apps.funding`: `Campaign`, `CampaignTranche`, `Contribution` with 1-5
+  milestone-linked tranches summing to the goal (target/cap, keep-what-you-raise).
+- Seven on-chain instructions in the Devnet-upgraded `project_registry` program:
+  `create_campaign`, `contribute`, `approve_release`, `release_tranche`,
+  `vote_refund`, `admin_open_refunds`, `refund` (ADR-0025, amended). Campaign vault
+  PDA holds test SOL; releases scale pro-rata from the vault, require the milestone
+  to be `Verified` on-chain plus `required_approvals` reviewer approvals, and send
+  2% (`PLATFORM_FEE_BPS = 200`) to the fee recipient.
+- Rejected milestones: founder resubmission remains available; supporters can
+  vote (weighted by contribution, >50% opens refunds); registry admin can open
+  refunds directly. Refunds are pro-rata over the remaining vault.
+- Optional linked confirmed Devnet launch on the campaign (reference only).
+- Signed-intent confirm handlers update campaigns/contributions; public campaign
+  list/detail endpoints; reviewer approval, release, vote, admin-refund and
+  contributor refund intents.
+- Web: `/dashboard/campaigns` campaign builder (with optional launch link); funding
+  panel on `/projects/<slug>` with test-mode banner, goal progress, fee/release
+  figures, tranche table, approve/release/vote/admin-refund/claim actions, and
+  Solana Devnet source links.
+- No real-value custody or public fundraising; 2% sandbox fee; Gate S and Phase 6
+  remain unchanged.
 
 ### Trust Engine (Phase 0 slice)
 - SIWS wallet sign-in with strict message parsing, Ed25519 verification, single-use
@@ -182,6 +220,9 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - Project decision endpoint combining reviewed claims + automated sections.
 - Token-only decision page with automated facts and no reviewed claims.
 - Builder Passport derived only from verified milestones with R>=2; no score.
+  Backed by an append-only `BuilderContribution` ledger populated on verification
+  and backfilled for existing verified milestones, and shows proven GitHub
+  repositories with a commit-control caveat.
 
 ### Launch pre-flight (Devnet)
 - `apps/preflight` with a public read-only `POST/GET /api/preflight/`.
@@ -207,6 +248,9 @@ Server-side reads use a Helius Devnet endpoint via `SERVER_RPC_URL` (secret,
 - `seed_preflight_tokenomics` management command seeds an approved plan for a demo.
 - Wallets: creator history, top-holder concentration and a bounded funding-source
   sample. Concentration thresholds are display conventions, not a safety line.
+- Market liquidity: a Mainnet `market.liquidity` observation from the cached Jupiter
+  Price API, with `attention` below a display threshold and `not_applicable` on
+  Devnet. Missing provider data stays `unknown` (ADR-0024).
 - Transaction: `solders` decoding of programs, instruction counts and data sizes,
   with an allowlist for common programs. Nothing is simulated, signed or submitted.
 - Append-only `WalletLabel` records (team, insider, treasury, vesting, liquidity)
@@ -309,7 +353,10 @@ to server-configured `DBC_POOL_CONFIG` and accepts an optional config override.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **262 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch, auto-generated metadata JSON, Mainnet pre-flight) |
+| 2026-12-21 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **276 passed** (includes 8 funding sandbox tests) |
+| 2026-12-21 | `cd programs/project_registry && anchor build && cargo test` | **22 passed** (19 existing + 3 funding LiteSVM tests); Devnet upgrade `2tQymxpUHvP7DmjhbWq6aELAMYHXM4ZaTV11G5kwfp7MaW3MZuEW56v8u5DVhYpUo4bse5Emn14sJXgLDERbszDV`, 23 instructions |
+| 2026-12-21 | `cd apps/web && npm run build` | passed (TypeScript + `/dashboard/campaigns`) |
+| 2026-12-19 | `cd apps/api && ... .venv/bin/python manage.py test --noinput` | **268 passed** (incl. evidence uploads, admin moderation lists, structured criteria/attestors, launch, auto-generated metadata JSON, Mainnet pre-flight liquidity) |
 | 2026-12-19 | `cd apps/launch-bridge && npm test && npm run build` | **5 tests passed**; build passed |
 | 2026-12-19 | `cd apps/web && npm run build` | passed (TypeScript + routes incl. `/launch`, `/preflight`, `/dashboard`) |
 | 2026-12-19 | Real Devnet launch through `apps.launch` services + `launch-bridge` | confirmed; mint `2yjDm4dS2himRwi4Xg1TrJu2t8MpUkjy45UYo1PrvCzM`, pool `J9STbbDoHnWzvrjoi7WbY4aQas8RmCaLMXiWQgcnc22a`, tx `6pN59vCyJM5WdabZgg5YVCtT7Ft2C5gKwd8oRb7cDtuy4No34EmBeXPjiK1VErEUTSUaVn2ksefd4Y25oRaQNTE`; linked to `orbit-tools-devnet-e2e-10` |
@@ -349,52 +396,54 @@ to server-configured `DBC_POOL_CONFIG` and accepts an optional config override.
 
 ## Architectural decisions
 
-- [ADR-0001](docs/adr/0001-indexer-language.md) — Node indexer, account-state reads.
-- [ADR-0002](docs/adr/0002-client-library.md) — Anchor TS 1.2.2 + web3.js v1.
-- [ADR-0003](docs/adr/0003-attestations.md) — custom program authoritative; SAS
+- [ADR-0001](docs/adr/0001-indexer-language.md): Node indexer, account-state reads.
+- [ADR-0002](docs/adr/0002-client-library.md): Anchor TS 1.2.2 + web3.js v1.
+- [ADR-0003](docs/adr/0003-attestations.md): custom program authoritative; SAS
   deferred.
-- [ADR-0004](docs/adr/0004-wallet-matrix.md) — Phantom primary; others untested.
-- [ADR-0005](docs/adr/0005-toolchain-versions.md) — pinned versions and commands.
-- [ADR-0006](docs/adr/0006-local-dev-services.md) — userspace Postgres/Redis.
-- [ADR-0007](docs/adr/0007-program-design-changes.md) — six program changes,
+- [ADR-0004](docs/adr/0004-wallet-matrix.md): Phantom primary; others untested.
+- [ADR-0005](docs/adr/0005-toolchain-versions.md): pinned versions and commands.
+- [ADR-0006](docs/adr/0006-local-dev-services.md): userspace Postgres/Redis.
+- [ADR-0007](docs/adr/0007-program-design-changes.md): six program changes,
   **Accepted** with human amendments (two-step authority, criteria templates,
   expanded review rules).
-- [ADR-0008](docs/adr/0008-siws-python-verifier.md) — Python SIWS verifier.
-- [ADR-0009](docs/adr/0009-indexer-account-decoder.md) — explicit Borsh reader.
-- [ADR-0010](docs/adr/0010-compose-topology.md) — Compose topology.
-- [ADR-0011](docs/adr/0011-ci-audit-policy.md) — CI and audit policy.
-- [ADR-0012](docs/adr/0012-helius-rpc.md) — Helius server-side RPC.
-- [ADR-0013](docs/adr/0013-governance-transfers.md) — governance transfers and
+- [ADR-0008](docs/adr/0008-siws-python-verifier.md): Python SIWS verifier.
+- [ADR-0009](docs/adr/0009-indexer-account-decoder.md): explicit Borsh reader.
+- [ADR-0010](docs/adr/0010-compose-topology.md): Compose topology.
+- [ADR-0011](docs/adr/0011-ci-audit-policy.md): CI and audit policy.
+- [ADR-0012](docs/adr/0012-helius-rpc.md): Helius server-side RPC.
+- [ADR-0013](docs/adr/0013-governance-transfers.md): governance transfers and
   admin-only lifecycle.
-- [ADR-0014](docs/adr/0014-proof-of-build-records.md) — roadmaps, evidence,
+- [ADR-0014](docs/adr/0014-proof-of-build-records.md): roadmaps, evidence,
   completion metric and disputes.
-- [ADR-0015](docs/adr/0015-decision-pages.md) — automated facts, decision pages and
+- [ADR-0015](docs/adr/0015-decision-pages.md): automated facts, decision pages and
   Builder Passport.
-- [ADR-0016](docs/adr/0016-session-hardening.md) — httpOnly refresh sessions and
+- [ADR-0016](docs/adr/0016-session-hardening.md): httpOnly refresh sessions and
   memory-only access tokens.
-- [ADR-0017](docs/adr/0017-product-decisions.md) — D1-D5 product decisions.
-- [ADR-0018](docs/adr/0018-preflight-facts-no-score.md) — pre-flight facts only,
+- [ADR-0017](docs/adr/0017-product-decisions.md): D1-D5 product decisions.
+- [ADR-0018](docs/adr/0018-preflight-facts-no-score.md): pre-flight facts only,
   no score (amended by ADR-0023 for read-only Mainnet).
-- [ADR-0019](docs/adr/0019-declared-tokenomics-verification.md) — declared
+- [ADR-0019](docs/adr/0019-declared-tokenomics-verification.md): declared
   tokenomics with observed verification.
-- [ADR-0020](docs/adr/0020-structured-criteria-shadow-evaluation.md) — structured
+- [ADR-0020](docs/adr/0020-structured-criteria-shadow-evaluation.md): structured
   criteria and shadow evaluation.
-- [ADR-0021](docs/adr/0021-automated-attestors.md) — opt-in automated attestors
+- [ADR-0021](docs/adr/0021-automated-attestors.md): opt-in automated attestors
   with a separate signer.
-- [ADR-0022](docs/adr/0022-devnet-launch-adapter.md) — Devnet launch adapter with
+- [ADR-0022](docs/adr/0022-devnet-launch-adapter.md): Devnet launch adapter with
   Meteora DBC.
-- [ADR-0023](docs/adr/0023-mainnet-preflight.md) — read-only Mainnet pre-flight.
+- [ADR-0023](docs/adr/0023-mainnet-preflight.md): read-only Mainnet pre-flight.
+- [ADR-0024](docs/adr/0024-preflight-market-liquidity.md): pre-flight market liquidity observation.
+- [ADR-0025](docs/adr/0025-milestone-gated-funding-sandbox.md): Devnet milestone-gated funding sandbox (amends D1/D4, adds D6).
 
 ## Assessment documents
 
-- `docs/IMPLEMENTATION_ASSESSMENT.md` — specification conformance, gaps, security
+- `docs/IMPLEMENTATION_ASSESSMENT.md`: specification conformance, gaps, security
   findings and the recommended next three tasks.
-- `docs/GATE_S_REPORT.md` — Jupiter Studio and Swap investigation. Gate S is **not
+- `docs/GATE_S_REPORT.md`: Jupiter Studio and Swap investigation. Gate S is **not
   satisfied**.
-- `docs/PROOF_OF_BUILD.md` — lifecycle, evidence types, review rules and gaps.
-- `docs/EVIDENCE_VALIDATION.md` — deterministic validators, report shape and the
+- `docs/PROOF_OF_BUILD.md`: lifecycle, evidence types, review rules and gaps.
+- `docs/EVIDENCE_VALIDATION.md`: deterministic validators, report shape and the
   SSRF guard.
-- `docs/PROJECT_PULSE.md` — scheduled observations, statuses and boundaries.
+- `docs/PROJECT_PULSE.md`: scheduled observations, statuses and boundaries.
 
 ## Open questions for the human
 

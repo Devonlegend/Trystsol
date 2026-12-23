@@ -1,4 +1,4 @@
-# Phase 4 Report — Decision Pages and Integrations
+# Phase 4 Report: Decision Pages and Integrations
 
 **Date:** 2026-11-28
 **Status:** Phase 4 complete. Read-only integrations and public decision pages are
@@ -64,7 +64,7 @@ Live decision check on project `orbit-tools-devnet-e2e-9` with the JUP Mainnet m
 
 - Jupiter identity: Jupiter / JUP / 6 decimals
 - Jupiter verification: true
-- Jupiter Organic Score: 97.58 (`high`) — labelled Jupiter's data
+- Jupiter Organic Score: 97.58 (`high`), labelled Jupiter's data
 - Holder count: 835,558
 - Market data: price, 24h change, liquidity from Jupiter
 - Mint supply/decimals: read from Mainnet RPC

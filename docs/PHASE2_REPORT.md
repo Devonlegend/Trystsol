@@ -1,4 +1,4 @@
-# Phase 2 Report — Full Program
+# Phase 2 Report: Full Program
 
 **Date:** 2026-11-28
 **Status:** Phase 2 complete. The program is deployed and verified on Devnet.
@@ -11,13 +11,13 @@ script with a complete adversarial test suite.
 ## Delivered
 
 ### New instructions
-- `propose_registry_admin` / `accept_registry_admin` — two-step registry admin
+- `propose_registry_admin` / `accept_registry_admin`: two-step registry admin
   transfer. The old admin loses authority on acceptance.
-- `update_project_metadata` — project authority only; hash/URI validation.
-- `propose_authority_transfer` — current authority proposes a successor.
-- `accept_authority_transfer` — pending authority accepts (also used for founder
+- `update_project_metadata`: project authority only; hash/URI validation.
+- `propose_authority_transfer`: current authority proposes a successor.
+- `accept_authority_transfer`: pending authority accepts (also used for founder
   consent at registration).
-- `update_project_status` — registry admin only; `Suspended` blocks new milestone
+- `update_project_status`: registry admin only; `Suspended` blocks new milestone
   creation.
 
 The full set now contains 17 instructions:
@@ -29,7 +29,7 @@ The full set now contains 17 instructions:
 `assign_reviewers`, `submit_milestone`, `verify_milestone`, `reject_milestone`,
 `expire_round`.
 
-### Tests — 19 passing
+### Tests: 19 passing
 
 Added coverage for:
 
@@ -93,11 +93,11 @@ Project `orbit-tools-devnet-e2e-8` passed with:
 
 ## Status of artifacts
 
-- `programs/project_registry/target/idl/project_registry.json` — current, 17
+- `programs/project_registry/target/idl/project_registry.json`: current, 17
   instructions.
-- `apps/web/lib/idl/project_registry.json` — synced.
-- On-chain Devnet IDL — upgraded and verified, 17 instructions.
-- Devnet DB/UI — points to the upgraded program; existing Phase 1/2 records remain
+- `apps/web/lib/idl/project_registry.json`: synced.
+- On-chain Devnet IDL: upgraded and verified, 17 instructions.
+- Devnet DB/UI: points to the upgraded program; existing Phase 1/2 records remain
   valid because the program ID did not change.
 
 ## Next

@@ -12,7 +12,7 @@ Awaiting approval to start Phase 1 implementation.
 | Real Devnet round trip: client builds, wallet signs, backend verifies, indexer records | **Pass** | Project `orbit-tools-devnet-e2e-6` over Helius; second verification signature `4twMmRUwc3o5QANUCVFK8P2c7nPKTvRwCkKoMRnFytg4BK5s7QjbWU2NVq6UsWBPF42PE2HAgd6sEbR91ZjJ1ZKe` |
 | Indexing from account state with cursor and backfill after outage | **Pass** | E2E blanks `chain_*`; a fresh cursor replays 7 transactions and restores `chain_status=verified`; indexer tests cover cursor, failures and ordering |
 | Automated tests | **Pass** | 25 Django tests, 15 Anchor/LiteSVM tests, 5 indexer tests, web production build |
-| Findings and updated estimates | **This document** | — |
+| Findings and updated estimates | **This document** | N/A |
 
 ## Accepted amendments
 
@@ -89,11 +89,11 @@ Judgment, not measurement. Single developer with a coding agent, Devnet only.
 
 | Phase | Estimate | Main uncertainty |
 |---|---|---|
-| Phase 1 — Foundation | 1.5-2.5 weeks | CI, Docker/Compose on the target host, deployment plumbing |
-| Phase 2 — Program | 2-3 weeks | Authority propose/accept, status updates, events, more adversarial tests |
-| Phase 3 — Proof-of-Build | 3-4 weeks | Roadmaps, dispute records, evidence storage/scanning, E2E |
-| Phase 4 — Decision pages + integrations | 2-3 weeks | GitHub proof, Jupiter caching/rate limits, content rules review |
-| Phase 5 — Hardening | 1.5-2.5 weeks | Session hardening, security review, accessibility, docs |
+| Phase 1: Foundation | 1.5-2.5 weeks | CI, Docker/Compose on the target host, deployment plumbing |
+| Phase 2: Program | 2-3 weeks | Authority propose/accept, status updates, events, more adversarial tests |
+| Phase 3: Proof-of-Build | 3-4 weeks | Roadmaps, dispute records, evidence storage/scanning, E2E |
+| Phase 4: Decision pages + integrations | 2-3 weeks | GitHub proof, Jupiter caching/rate limits, content rules review |
+| Phase 5: Hardening | 1.5-2.5 weeks | Session hardening, security review, accessibility, docs |
 | **Phase 1-5 total** | **10-15 weeks** | Consistent with the study's 11-15 weeks for Phases 0-4; Phase 0 is done |
 
 Excludes legal review, third-party audit and Mainnet work.
@@ -104,7 +104,7 @@ Excludes legal review, third-party audit and Mainnet work.
 2. **Docker daemon** is installed and verified (29.1.3, Compose 5.8.0). Phase 1
    can build the full Compose stack.
 3. **Wallet test:** run Phantom and record `docs/WALLET_MATRIX.md`.
-4. **Publication:** Devnet/staging-only and `noindex` until legal review — recorded
+4. **Publication:** Devnet/staging-only and `noindex` until legal review, recorded
    as your decision.
 5. **RPC:** Helius Devnet is configured for server-side reads; decide whether to
    keep the free tier or upgrade before a pilot.

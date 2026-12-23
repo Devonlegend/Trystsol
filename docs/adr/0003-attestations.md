@@ -1,4 +1,4 @@
-# ADR-0003: Verification records — custom program only, SAS deferred
+# ADR-0003: Verification records (custom program only, SAS deferred)
 
 - **Status:** Accepted (Phase 0)
 - **Date:** 2026-11-25

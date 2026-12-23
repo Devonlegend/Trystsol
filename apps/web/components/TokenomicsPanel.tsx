@@ -435,8 +435,8 @@ export function TokenomicsPanel({
           {bucketTotal !== null && supplyRaw
             ? ` (${percentOf(bucketTotal, supplyRaw)})`
             : ""}
-          {mismatch ? ` — does not match total supply` : ""}
-          {!invalid && !mismatch ? " — matches total supply" : ""}
+          {mismatch ? `, does not match total supply` : ""}
+          {!invalid && !mismatch ? ", matches total supply" : ""}
         </span>
       </div>
 

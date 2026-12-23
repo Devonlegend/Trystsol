@@ -1,4 +1,4 @@
-# API Specification — Phase 0
+# API Specification: Phase 0
 
 Base URL: `http://127.0.0.1:8000`. JSON in/out. Bearer access tokens. Errors use:
 
@@ -107,7 +107,7 @@ See `docs/EVIDENCE_VALIDATION.md`.
 |---|---|---|---|
 | GET | `/api/decision/projects/<slug>/` | public | reviewed claims + automated sections; every fact has source, source URL, fetched at and caveat |
 | GET | `/api/decision/tokens/<mint>/` | public | automated Jupiter + Mainnet mint facts only; no reviewed claims |
-| GET | `/api/passport/<user_id>/` | public | Builder Passport from verified milestones with R>=2; no score |
+| GET | `/api/passport/<user_id>/` | public | Builder Passport from verified milestones with R>=2; includes `github_repos` and per-entry `github` proofs; no score |
 | PATCH | `/api/projects/<id>/token/` | founder/admin | set/clear the Mainnet token mint |
 | PATCH | `/api/projects/<id>/treasury/` | founder/admin | declare a Devnet/Mainnet treasury wallet |
 | PATCH | `/api/projects/<id>/deployment/` | founder/admin | declare the public deployment URL monitored by Project Pulse |
@@ -187,3 +187,35 @@ Phase 3 work. The Phase 2 program upgrade is deployed on Devnet.
 
 The client maps `instruction`/`args`/`accounts` to the Anchor program. The server
 never signs.
+
+
+## Funding sandbox (Devnet, test SOL only; see ADR-0025)
+
+- `GET /api/projects/<slug>/campaigns/`: public list of active/refunding/completed
+  campaigns for an approved project (includes `my_contribution` when signed in).
+- `POST /api/projects/<uuid:project_id>/campaigns/`: founder creates a campaign
+  (`title`, `description`, `goal_lamports`, `deadline`, `tranches` of
+  `{milestone_id, amount_lamports}`, optional `launch_id` for a confirmed Devnet
+  launch); returns `campaign` and a `create_campaign` signed intent.
+- `GET /api/funding/campaigns/<uuid:campaign_id>/`: public campaign detail with
+  tranche milestones, goal progress, fee/release totals, refund votes/pool, linked
+  launch and `my_contribution`.
+- `POST /api/funding/campaigns/<uuid:campaign_id>/contribute/`:
+  `{amount_lamports}`; returns a `contribute` intent signed by the supporter wallet.
+- `POST /api/funding/campaigns/<uuid:campaign_id>/tranches/<int>/approve/`:
+  assigned active reviewer prepares an `approve_release` intent (M-of-N reviewer
+  multisig for the tranche).
+- `POST /api/funding/campaigns/<uuid:campaign_id>/tranches/<int>/release/`:
+  founder/admin prepares `release_tranche` once the milestone is Verified and the
+  tranche has enough reviewer release approvals; releases pro-rata from the vault
+  with a 2% fee.
+- `POST /api/funding/campaigns/<uuid:campaign_id>/tranches/<int>/vote-refund/`:
+  supporter prepares a contribution-weighted `vote_refund` intent while the
+  milestone is Rejected; a strict majority opens refunds.
+- `POST /api/funding/campaigns/<uuid:campaign_id>/tranches/<int>/admin-open-refunds/`:
+  admin prepares `admin_open_refunds` to open refunds on a Rejected milestone.
+- `POST /api/funding/campaigns/<uuid:campaign_id>/refund/`: contributor prepares
+  a `refund` intent while the campaign is in refund mode.
+
+All mutation endpoints return `{intent}` in the shared signed-intent shape and are
+confirmed through `POST /api/chain/intents/<id>/confirm/`.

@@ -1,4 +1,4 @@
-# Phase 5 Report — Hardening
+# Phase 5 Report: Hardening
 
 **Date:** 2026-11-28
 **Status:** Phase 5 complete. The Devnet MVP is functionally complete and

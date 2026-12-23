@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "TrystSol — proof of build on Solana",
+    default: "TrystSol: proof of build on Solana",
     template: "%s · TrystSol",
   },
   description:

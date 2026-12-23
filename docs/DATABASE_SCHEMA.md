@@ -1,7 +1,8 @@
-# Database Schema — Phase 0
+# Database Schema: Phase 0
 
 Postgres 17. UUID primary keys unless stated. Migrations are reversible where the
-operation allows it. `Review` and `AuditLog` are append-only in code.
+operation allows it. `Review`, `AuditLog` and `BuilderContribution` are append-only
+in code.
 
 ## accounts
 
@@ -164,8 +165,41 @@ onchain_registry) · `status` (observed, estimated, missing, unverified_claim) �
 record declared labels, declared allocation plans, shadow criteria evaluations and
 the Devnet launch adapter. See ADR-0019, ADR-0020, ADR-0021 and ADR-0022.
 
+## passport
+
+**passport_builder_contribution** (append-only): `builder` FK User · `project` FK ·
+`milestone` FK · `role` (founder; contributor reserved for team members) ·
+`source` (`verified_milestone`) · `verified_at` · `chain_signature` ·
+`chain_slot` · timestamps. Unique (`builder`, `milestone`, `role`); indexes on
+(`builder`, `verified_at`) and (`project`). Created when a milestone becomes
+`verified` with at least two approvals; backfilled for existing verified
+milestones. Rows are never updated or deleted and carry no score.
+
 ## Deliberately absent
 
-`DeveloperProfile`, `ProjectMember`, `ReviewRound`, `BuilderContribution`,
+`DeveloperProfile`, `ProjectMember`, `ReviewRound`,
 `SwapTransaction`, `Notification`, provider launch records for Jupiter Studio and
-dedicated treasury transaction/allocation tables.
+dedicated treasury transaction/allocation tables. (The Devnet funding sandbox adds
+`funding_campaign`, `funding_campaign_tranche` and `funding_contribution`; it is
+not a real-money escrow/treasury system.)
+
+
+## funding (Devnet sandbox; see ADR-0025)
+
+**funding_campaign**: `project` FK · `created_by` FK · `founder_wallet` ·
+`fee_recipient` · `fee_bps` (default 200) · `launch` FK nullable ·
+`title` · `description` · `goal_lamports` · `deadline` · `status` (draft, active,
+refunding, completed) · `total_raised` · `total_released` · `total_fees` ·
+`refund_votes` · `refund_pool` · `campaign_pda` · `vault_pda` · `chain_signature` ·
+`chain_slot` · `data_origin` (devnet) · timestamps. Goal must be positive.
+
+**funding_campaign_tranche**: `campaign` FK · `milestone` FK · `amount_lamports` ·
+`order` · `released` · `released_at` · `release_approvals` · `released_amount` ·
+`fee_amount` · `chain_signature` · timestamps. Unique (`campaign`, `milestone`) and
+(`campaign`, `order`); amount positive.
+
+**funding_contribution**: `campaign` FK · `contributor` FK · `contributor_wallet`
+· `amount_lamports` · `contribution_pda` · `voted_refund` · `claimed` ·
+`refunded_at` · `refund_lamports` · `chain_signature` · `chain_slot` ·
+`refund_signature` · timestamps. Unique (`campaign`, `contributor_wallet`); amount
+positive.

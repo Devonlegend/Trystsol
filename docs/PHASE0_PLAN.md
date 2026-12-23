@@ -79,18 +79,18 @@ All pages were read on **2026-11-24**. `https://solana.com/docs/intro/installati
 
 | # | Document | What it establishes | Deviation from the brief |
 |---|---|---|---|
-| 1 | Anchor — Installation (`anchor-lang.com/docs/installation`) | Rust, Solana CLI, Anchor install; AVM is the recommended path; Windows requires WSL | AVM command is now `cargo install --git https://github.com/otter-sec/anchor avm --force` (repository moved from `coral-xyz`). Quick installer is `solana-install.solana.workers.dev`. Latest documented Anchor is 1.2.2 |
-| 2 | Anchor — `Anchor.toml` reference | `[toolchain]` supports `anchor_version`, `solana_version`, `package_manager`; `[scripts]`, `[test]`, IDL output dirs | `[registry]` section removed in 1.0.0. Toolchain pinning works as the brief assumes |
-| 3 | Anchor — Emit Events | `emit!` uses program logs and can be truncated; `emit_cpi!` requires the `event-cpi` Cargo feature and `#[event_cpi]` on the accounts struct | CPI events **cannot be subscribed to**; the client must fetch the full transaction and decode the inner instruction. This constrains the indexer design |
-| 4 | Anchor — Changelog | 1.2.2 released 2026-10-22; 2.0.0-rc.2 exists; TS package renamed to `@anchor-lang/core`; `anchor test` defaults to Surfpool; LiteSVM is the default test template; CLI no longer shells out to the `solana` binary | Brief's "Anchor 1.2.x stable, 2.0.0 RC" is correct. Package naming and test defaults are stale |
-| 5 | Anza — Install the Solana CLI (`docs.anza.xyz/cli/install`) | `sh -c "$(curl -sSfL https://release.anza.xyz/<tag>/install)"`; `agave-install update` | Install domain is `release.anza.xyz`, not `release.solana.com` |
+| 1 | Anchor: Installation (`anchor-lang.com/docs/installation`) | Rust, Solana CLI, Anchor install; AVM is the recommended path; Windows requires WSL | AVM command is now `cargo install --git https://github.com/otter-sec/anchor avm --force` (repository moved from `coral-xyz`). Quick installer is `solana-install.solana.workers.dev`. Latest documented Anchor is 1.2.2 |
+| 2 | Anchor: `Anchor.toml` reference | `[toolchain]` supports `anchor_version`, `solana_version`, `package_manager`; `[scripts]`, `[test]`, IDL output dirs | `[registry]` section removed in 1.0.0. Toolchain pinning works as the brief assumes |
+| 3 | Anchor: Emit Events | `emit!` uses program logs and can be truncated; `emit_cpi!` requires the `event-cpi` Cargo feature and `#[event_cpi]` on the accounts struct | CPI events **cannot be subscribed to**; the client must fetch the full transaction and decode the inner instruction. This constrains the indexer design |
+| 4 | Anchor: Changelog | 1.2.2 released 2026-10-22; 2.0.0-rc.2 exists; TS package renamed to `@anchor-lang/core`; `anchor test` defaults to Surfpool; LiteSVM is the default test template; CLI no longer shells out to the `solana` binary | Brief's "Anchor 1.2.x stable, 2.0.0 RC" is correct. Package naming and test defaults are stale |
+| 5 | Anza: Install the Solana CLI (`docs.anza.xyz/cli/install`) | `sh -c "$(curl -sSfL https://release.anza.xyz/<tag>/install)"`; `agave-install update` | Install domain is `release.anza.xyz`, not `release.solana.com` |
 | 6 | SIWS spec (`github.com/phantom/sign-in-with-solana`) | Input/output objects, ABNF message format, `verifySignIn` helper, `connect + signMessage` fallback, domain/nonce/issuance checks | Spec is current, but its example dependency versions are old (wallet-adapter 0.15.34 vs current 0.15.40). `verifySignIn` is JavaScript-only, so Django needs its own verifier |
-| 7 | Jupiter — Token API | `GET https://api.jup.ag/tokens/v2/search`; up to 100 mints; returns `isVerified`, `organicScore`, `organicScoreLabel`, `audit` (mint/freeze authority, top-holder %, `isSus`), holder count, liquidity | Hosts changed. Docs describe verified tokens as "Safe to display prominently", which conflicts with our content rules. Jupiter's token audit fields now supply several "on-chain facts" directly |
-| 8 | Jupiter — Price API | `GET https://api.jup.ag/price/v3`; up to 50 ids; returns `usdPrice`, `blockId`, `decimals`, `priceChange24h` | Unpriced tokens are **omitted entirely** (no key), not returned as `null` as the brief says |
-| 9 | Jupiter — Rate Limits | Keyless 0.5 req/s (30/min); Free 1 req/s (60/min); 60-second sliding window; headers `x-ratelimit-*` | Matches the brief's ~60/min free tier. No `lite-api.jup.ag` host appears in current docs |
-| 10 | Jupiter — Studio overview and Create Token | `POST /studio/v1/dbc-pool/create-tx` and `/submit`; presigned image/metadata uploads; parameters incl. `buildCurveByMarketCapParam`, `antiSniping`, `fee.feeBps`, `isLpLocked`, `lockedVestingParam` | Rate limits are now documented (free 100 req/5 min; paid 10 req/10 s). Studio says LP fees are 50% before and after graduation and that **50% of graduated LP may unlock after 1 year** — the brief says LP is permanently locked. No statement about Devnet support was found |
-| 11 | Meteora — DBC developer guide and overview | `dynamic_bonding_curve` program ID is the **same on mainnet and Devnet**; DAMM v2 graduation; partner/creator fee splits; mainnet migration keeper, manual migrator supports Devnet | Brief says DBC has "a documented partner fee share" — confirmed. Devnet is explicitly usable, which makes D2 option B testable without Mainnet funds |
-| 12 | GitHub — REST rate limits | Unauthenticated 60 req/h; authenticated 5,000 req/h; secondary limits (100 concurrent, 900 points/min, etc.) | Matches the brief |
+| 7 | Jupiter: Token API | `GET https://api.jup.ag/tokens/v2/search`; up to 100 mints; returns `isVerified`, `organicScore`, `organicScoreLabel`, `audit` (mint/freeze authority, top-holder %, `isSus`), holder count, liquidity | Hosts changed. Docs describe verified tokens as "Safe to display prominently", which conflicts with our content rules. Jupiter's token audit fields now supply several "on-chain facts" directly |
+| 8 | Jupiter: Price API | `GET https://api.jup.ag/price/v3`; up to 50 ids; returns `usdPrice`, `blockId`, `decimals`, `priceChange24h` | Unpriced tokens are **omitted entirely** (no key), not returned as `null` as the brief says |
+| 9 | Jupiter: Rate Limits | Keyless 0.5 req/s (30/min); Free 1 req/s (60/min); 60-second sliding window; headers `x-ratelimit-*` | Matches the brief's ~60/min free tier. No `lite-api.jup.ag` host appears in current docs |
+| 10 | Jupiter: Studio overview and Create Token | `POST /studio/v1/dbc-pool/create-tx` and `/submit`; presigned image/metadata uploads; parameters incl. `buildCurveByMarketCapParam`, `antiSniping`, `fee.feeBps`, `isLpLocked`, `lockedVestingParam` | Rate limits are now documented (free 100 req/5 min; paid 10 req/10 s). Studio says LP fees are 50% before and after graduation and that **50% of graduated LP may unlock after 1 year**; the brief says LP is permanently locked. No statement about Devnet support was found |
+| 11 | Meteora: DBC developer guide and overview | `dynamic_bonding_curve` program ID is the **same on mainnet and Devnet**; DAMM v2 graduation; partner/creator fee splits; mainnet migration keeper, manual migrator supports Devnet | Brief says DBC has "a documented partner fee share", confirmed. Devnet is explicitly usable, which makes D2 option B testable without Mainnet funds |
+| 12 | GitHub: REST rate limits | Unauthenticated 60 req/h; authenticated 5,000 req/h; secondary limits (100 concurrent, 900 points/min, etc.) | Matches the brief |
 | 13 | SAS (`attest.solana.com` docs and GitHub) | Credentials → schemas → attestations; expiry; authorized signers; events via self-CPI; program ID `22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG` | Attestations can be **closed to revoke**, which conflicts with "verification history is never deleted". Strengthens the case for keeping SAS out of the source of truth |
 | 14 | Package registries (npm, PyPI) | `@anchor-lang/core` 1.2.2 depends on `@solana/web3.js ^1.69.1`; `@solana/wallet-adapter-react` 0.15.40 peers on `web3.js ^1.99.0`; `@coral-xyz/anchor` is legacy at 0.32.1; `@solana/kit` 8.6.0. PyPI: Django 6.1.3 (classifiers list 3.14), DRF 3.18.3, psycopg 3.3.9, PyNaCl 1.6.2, solders 0.29.0 | Confirms the client-library recommendation in Section 4 |
 
@@ -114,7 +114,7 @@ All pages were read on **2026-11-24**. `https://solana.com/docs/intro/installati
 
 Phase 0 proves the hard path end to end, thinly. It is not the full application. The order below is dependency-ordered.
 
-### P0-ENV — Environment and toolchain pinning
+### P0-ENV: Environment and toolchain pinning
 **Files:** `docs/adr/0005-toolchain-versions.md`, `.env.example`, `docker-compose.yml`, `Makefile` (or `justfile`).
 **Work:** install/activate PostgreSQL and Redis (Docker or native); create a Python venv; install AVM and pin Anchor 1.2.2; pin Solana CLI in `Anchor.toml [toolchain]`; record every command and version.
 **Acceptance:**
@@ -123,14 +123,14 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] `docker compose up -d postgres redis` (or native equivalent) yields healthy services; `pg_isready` and `redis-cli ping` succeed.
 - [ ] Clean checkout builds with documented commands only.
 
-### P0-REPO — Monorepo skeleton and CI
+### P0-REPO: Monorepo skeleton and CI
 **Files:** `apps/web`, `apps/api`, `apps/indexer`, `programs/project_registry`, `packages/ui`, `docs/`, `DEVELOPMENT_STATUS.md`.
 **Work:** create the layout from Section 5, `.gitignore`, formatting/lint config, a CI workflow that runs Django tests, Anchor tests, indexer tests and `pip-audit`/`npm audit`/`cargo audit`.
 **Acceptance:**
 - [ ] CI runs on a trivial commit and fails correctly on a deliberately broken test.
 - [ ] No launch-engine code exists.
 
-### P0-AUTH — SIWS sign-in
+### P0-AUTH: SIWS sign-in
 **Files:** `apps/api/apps/accounts/`, `docs/adr/0004-wallet-matrix.md`, `apps/web` sign-in flow.
 **Work:** server issues a single-use nonce (Redis TTL) plus SIWS input (domain, URI, chainId, statement, issuedAt, expirationTime); verify Ed25519 in Python; validate domain, nonce, expiry, address; issue short-lived access JWT and rotating refresh tokens; rate-limit nonce and verify endpoints; `connect + signMessage` fallback.
 **Acceptance:**
@@ -141,7 +141,7 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] Rate limit returns 429 above the configured threshold.
 - [ ] Unit tests cover ABNF parsing against fixed golden messages; no dependency on a browser.
 
-### P0-DB — Phase 0 schema and services
+### P0-DB: Phase 0 schema and services
 **Files:** `apps/api/apps/{accounts,projects,milestones,evidence,reviews,chain}/models.py` and migrations.
 **Work:** implement the tables in Section 5, the two project status fields, `data_origin`, append-only `Review`/`AuditLog`, and service functions for state transitions with DB check constraints.
 **Acceptance:**
@@ -150,7 +150,7 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] Update/delete on `Review` and `AuditLog` is not exposed by any code path (test asserts this).
 - [ ] Every record that can be simulated carries `data_origin`.
 
-### P0-PROGRAM — Anchor slice
+### P0-PROGRAM: Anchor slice
 **Files:** `programs/project_registry/programs/project_registry/src/`, `tests/`, `docs/SMART_CONTRACTS.md`.
 **Work:** Registry, Reviewer, Project, Milestone, Verification accounts; instructions `initialize_registry`, `add_reviewer`, `register_project`, `create_milestone`, `assign_reviewers`, `submit_milestone`, `verify_milestone`, `reject_milestone`; `emit_cpi!` events; Devnet deploy script.
 **Acceptance:**
@@ -163,7 +163,7 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] Rejection threshold sets `Rejected`; resubmission increments `round` and the previous Verification account still exists.
 - [ ] `anchor test` passes with the pinned toolchain.
 
-### P0-CHAIN — Prepare / sign / confirm round trip
+### P0-CHAIN: Prepare / sign / confirm round trip
 **Files:** `apps/api/apps/chain/services.py`, API endpoints, `apps/web` transaction flow.
 **Work:** backend prepares metadata hash and instruction payload; client builds and wallet-signs; backend fetches the transaction from RPC, checks program id, instruction, signer, accounts and `meta.err == null`, then records `BlockchainTransaction` (signature, slot, block time) idempotently.
 **Acceptance:**
@@ -172,7 +172,7 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] Posting the same signature twice creates one record and returns the same result.
 - [ ] An unsigned or altered transaction payload is rejected.
 
-### P0-INDEX — Indexer with cursor and backfill
+### P0-INDEX: Indexer with cursor and backfill
 **Files:** `apps/indexer/` (Node 22 worker).
 **Work:** poll by program id and signature; fetch full transactions; decode `emit_cpi!` inner instructions; re-read account state; POST normalised facts to a shared-secret Django endpoint keyed on `(signature, instruction_index)`; persist `IndexerCursor` and `ProcessedSignature`.
 **Acceptance:**
@@ -182,7 +182,7 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] Failed transactions are skipped.
 - [ ] A reconciliation command reports DB/chain mismatches.
 
-### P0-WEB — Public project page
+### P0-WEB: Public project page
 **Files:** `apps/web/` project page and components in `packages/ui`.
 **Work:** show project, milestone, review outcome, reviewer wallet, evidence URI, source signature and slot, timestamps, `data_origin` badge, “information only, not investment advice” notice. No score, ranking or promotional wording.
 **Acceptance:**
@@ -191,13 +191,13 @@ Phase 0 proves the hard path end to end, thinly. It is not the full application.
 - [ ] No rating, “safe/legit”, price view or composite score appears.
 - [ ] `data_origin` is visible on every record.
 
-### P0-E2E — End-to-end acceptance
+### P0-E2E: End-to-end acceptance
 **Acceptance:**
 - [ ] On Devnet: sign in → founder registers project → admin approves → project registered on-chain → milestone submitted → assigned reviewer verifies → indexer records → public page shows the verified milestone.
 - [ ] Every step produces a signature that the backend confirmed and the page links to.
 - [ ] The run is repeatable from a documented script.
 
-### P0-REPORT — Gate report
+### P0-REPORT: Gate report
 **Acceptance:**
 - [ ] Findings, failures, test commands/dates and updated estimates are in `DEVELOPMENT_STATUS.md` and a gate report in `docs/`.
 
@@ -207,28 +207,28 @@ No time estimate is offered before the slice runs; the brief asks for estimates 
 
 ## 4. Recommendations on the Phase 0 ADRs
 
-### ADR-0001 — Indexer: Node 22 worker using the Anchor TypeScript client, posting to Django
+### ADR-0001: Indexer: Node 22 worker using the Anchor TypeScript client, posting to Django
 **Recommendation:** accept the brief's default.
 **Reasons:** the IDL and generated TypeScript types are already needed by the web client; `@anchor-lang/core` decodes accounts and events without hand-written Borsh; one language for chain reads reduces a class of decoding bugs. The worker stays stateless apart from a cursor, and Django remains the only writer to the database.
 **Alternatives rejected:** Python + `solders` would need hand-maintained Borsh layouts and has no Anchor event coder; a Rust worker adds a third toolchain to the deploy image for no Phase 0 benefit.
 **Consequences:** a third runtime in deployment; the worker needs the IDL versioned alongside the program; the Django write endpoint must authenticate the worker and be idempotent.
 
-### ADR-0002 — Client library: Anchor TypeScript client + `@solana/web3.js` v1 + Wallet Adapter
+### ADR-0002: Client library: Anchor TypeScript client + `@solana/web3.js` v1 + Wallet Adapter
 **Recommendation:** `@anchor-lang/core` 1.2.2, `@solana/web3.js` v1, `@solana/wallet-adapter-react` 0.15.40.
 **Evidence:** `@anchor-lang/core` 1.2.2 declares `@solana/web3.js ^1.69.1`; `wallet-adapter-react` 0.15.40 declares peer `@solana/web3.js ^1.99.0`. Both sit on the same major. `@solana/kit` 8.6.0 is not supported by the 1.2.x Anchor TS client; Kit support lands in the 2.0.0 release candidate, which the brief forbids for a security-sensitive program.
 **Consequences:** the web app stays on web3.js v1 until Anchor 2.0 is stable and an ADR justifies migration. Phase 0 must record the exact tested versions and the wallet behaviour, not just the metadata.
 
-### ADR-0003 — Attestations: custom program only; SAS deferred
+### ADR-0003: Attestations: custom program only; SAS deferred
 **Recommendation:** custom program is authoritative for project, milestone and verification state. No SAS in Phase 0.
 **Reasons:** SAS attestations are closable/revocable, while the brief requires verification history to be permanent; SAS adds credential and schema management plus another program to index; Phase 0 users gain nothing from a second attestation system.
 **Revisit if:** third-party apps need to consume TrystSol verdicts without reading our program, or a funder requires a standard credential format. That decision needs its own ADR and a migration plan that keeps the custom program authoritative.
 
-### ADR-0004 — Wallet test matrix
+### ADR-0004: Wallet test matrix
 **Recommendation:** test at least Phantom (browser extension) manually, plus automated `connect + signMessage` with generated keypairs. Record Solflare/Backpack, hardware and mobile wallets as **untested** unless the human actually tests them.
 **Phase 0 must record:** wallet name, version, `signIn` support, fallback path used, message shown, and result.
 **Risk:** the agent cannot install a browser extension; this test depends on the human.
 
-### ADR-0005 — Toolchain pinning
+### ADR-0005: Toolchain pinning
 **Recommendation:** AVM-managed Anchor 1.2.2; Solana CLI pinned in `Anchor.toml [toolchain]`; Node 22; Python 3.14 (Django 6.1.x supports it per PyPI classifiers); lockfiles committed. Document the exact install commands and versions.
 **Open detail:** the installed Anchor is 1.2.0, while the docs' current stable is 1.2.2 (2026-10-22). 1.2.2 includes macro-hygiene and key-validation fixes, so pin 1.2.2 rather than keep 1.2.0. Devnet currently reports 4.5.0-beta.0 while the local CLI is 4.2.2; the deploy test must confirm compatibility before the gate.
 

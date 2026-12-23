@@ -1,4 +1,4 @@
-# Phase 3 Report — Proof-of-Build
+# Phase 3 Report: Proof-of-Build
 
 **Date:** 2026-11-28
 **Status:** Phase 3 complete and verified on Devnet.

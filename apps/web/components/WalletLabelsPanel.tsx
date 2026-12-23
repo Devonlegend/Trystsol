@@ -90,7 +90,7 @@ export function WalletLabelsPanel({ projectId }: { projectId: string }) {
         <ul className="mt-2 space-y-1 text-sm">
           {data.labels.map((label) => (
             <li key={label.id} className="break-all">
-              <span className="font-mono">{label.wallet}</span> —{" "}
+              <span className="font-mono">{label.wallet}</span>:{" "}
               <span className="font-medium">{label.role}</span>
               {label.note ? ` · ${label.note}` : ""}
             </li>
@@ -106,7 +106,7 @@ export function WalletLabelsPanel({ projectId }: { projectId: string }) {
             .filter((proposal) => proposal.status === "pending")
             .map((proposal) => (
               <li key={proposal.id} className="break-all">
-                Pending: <span className="font-mono">{proposal.wallet}</span> —{" "}
+                Pending: <span className="font-mono">{proposal.wallet}</span>,{" "}
                 {proposal.role}
               </li>
             ))}

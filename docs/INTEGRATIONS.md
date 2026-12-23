@@ -1,4 +1,4 @@
-# Integrations — Phase 4
+# Integrations: Phase 4
 
 Last reviewed: 2026-11-28. All external calls are server-side and read-only.
 
@@ -25,6 +25,8 @@ Implementation:
   top-holder percentage, market data.
 - Jupiter data is **Mainnet**. A project must supply a Mainnet mint; the page
   labels it as Mainnet data.
+- Pre-flight uses the cached Price API `liquidity` field for one Mainnet
+  `market.liquidity` observation (ADR-0024). Devnet is `not_applicable`.
 - Never present Jupiter's verification or Organic Score as a TrystSol verdict.
 
 ## On-chain mint facts
@@ -67,6 +69,10 @@ Security constraints:
 - Activity cache: 900 seconds; stars, forks, open issues, pushed-at and commits in
   the last 30 days (one API page, capped at 100 and labelled).
 - 403/429: one delayed retry, then a structured error.
+- Live proof check (manual, optional): set `GITHUB_TOKEN`, create a challenge from
+  the project manage page, commit the signed `.trystsol/proof.json` to a real
+  repository default branch, then verify. Automated tests mock the Contents API;
+  the live check needs a real repository and token.
 
 ## Decision pages
 
@@ -80,8 +86,14 @@ Security constraints:
 
 ## Builder Passport
 
-- `apps/passport/services.py`.
-- Derived only from verified milestones with at least two approvals.
-- Includes project, milestone title, round, verification time, reviewers and chain
-  signatures.
+- `apps/passport/services.py`, backed by the append-only `BuilderContribution`
+  ledger created when a milestone becomes verified with at least two approvals.
+- Includes project, role, milestone title, round, verification time, reviewers and
+  chain signatures.
+- Shows proven GitHub repositories from `GitHubAccount` (builder-level list and per
+  verified milestone entry) with repo URL, owner/name, repo owner login, proof
+  method and verification time. The passport makes no GitHub network calls.
+- GitHub caveat: the signed file proves commit control with a linked wallet, not
+  GitHub account ownership or project ownership. `github_login` is the repository
+  owner returned by GitHub, not a verified builder account.
 - No score, rating or reputation number.

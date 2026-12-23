@@ -12,14 +12,14 @@ reviewed claim.
 ## Decision
 
 1. **Registry admin transfer is two-step.**
-   - `propose_registry_admin(new_admin)` — current admin signs; stores
+   - `propose_registry_admin(new_admin)`: current admin signs; stores
      `pending_admin`.
-   - `accept_registry_admin()` — the pending admin signs from their own wallet;
+   - `accept_registry_admin()`: the pending admin signs from their own wallet;
      becomes admin and clears the pending value.
    - The old admin loses authority immediately after acceptance.
 2. **Project authority transfer is two-step.**
-   - `propose_authority_transfer(new_authority)` — current project authority signs.
-   - `accept_authority_transfer()` — the pending authority signs; becomes authority.
+   - `propose_authority_transfer(new_authority)`: current project authority signs.
+   - `accept_authority_transfer()`: the pending authority signs; becomes authority.
    - Project registration also uses this accept step (admin registers, founder
      accepts).
 3. **Metadata updates are authority-only.** `update_project_metadata` requires the

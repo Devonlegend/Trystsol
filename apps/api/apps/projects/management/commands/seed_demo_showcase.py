@@ -422,7 +422,7 @@ class Command(BaseCommand):
                 "name": "Kestrel",
                 "description": (
                     "A transaction explainer for Solana wallets. Shows what a signature will "
-                    "actually do — program, accounts, authority changes — before you approve."
+                    "actually do (program, accounts, authority changes) before you approve."
                 ),
                 "category": security,
                 "founder": ("Priya Raman", "Security engineer working on wallet safety and transaction transparency."),

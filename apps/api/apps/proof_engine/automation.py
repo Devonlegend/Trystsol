@@ -10,7 +10,7 @@ Safety rules:
 * only ``verify``/``reject`` recommendations are eligible; ``inconclusive`` always
   falls back to humans;
 * every required deliverable and every predicate must be definitively
-  ``passed``/``failed`` — no error, skipped or inconclusive result is allowed;
+  ``passed``/``failed``; no error, skipped or inconclusive result is allowed;
 * the evaluation must be for the current round and match the frozen criteria hash;
 * the number of assigned automated attestors must meet ``required_approvals``;
 * the server prepares intents only; a separate signer process holds the keys.

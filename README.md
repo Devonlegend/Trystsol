@@ -1,15 +1,20 @@
 # TrystSol
 
-Proof-of-build for projects launching on Solana. Wallet sign-in, independent
-milestone review, on-chain records on Devnet, and a public page that shows each
-claim with its source and timestamp.
+Proof, then funding. Proof-of-build for projects launching on Solana: wallet
+sign-in, independent milestone review, on-chain records on Devnet, and a public
+page that shows each claim with its source and timestamp. On Devnet, a test-mode
+sandbox lets everyday supporters pledge valueless test SOL into an on-chain vault;
+tranches unlock only after reviewers verify the linked milestone (ADR-0025).
 
-**Status:** Phases 0-5 are complete and demonstrated on Devnet. Reviewer conflict
-declarations and the deterministic Proof Engine v1 are implemented; CI is green.
-Gate S (Jupiter launch provider) remains open and mainnet is out of scope. See
-`DEVELOPMENT_STATUS.md` and `docs/GATE_S_REPORT.md`.
+**Status:** Phases 0-5 are complete and demonstrated on Devnet, plus the Devnet
+milestone-gated funding sandbox (Phase 5.9). Reviewer conflict declarations, the
+deterministic Proof Engine v1, pre-flight and the Meteora DBC launch adapter are
+implemented; CI is green. Gate S (Jupiter launch provider) remains open and
+mainnet/real-money funding are out of scope. See `DEVELOPMENT_STATUS.md`,
+`docs/GATE_S_REPORT.md` and `docs/adr/0025-milestone-gated-funding-sandbox.md`.
 
 Information only. Not investment advice. No scores, rankings or safety ratings.
+The funding sandbox handles valueless Devnet test SOL only; no real funds.
 
 ## Repository layout
 
@@ -88,6 +93,36 @@ domain. It enables HSTS and secure cookies. See `docs/SECURITY.md`.
 Configure `JUPITER_API_KEY`, `GITHUB_TOKEN` and `MAINNET_RPC_URL` for production
 limits and reliability. Keys are server-side only.
 
+## Milestone-gated funding sandbox (Devnet only)
+
+Keep-what-you-raise campaigns with 1-5 tranches tied to on-chain milestones, a 2%
+platform fee on released tranches, and reviewer-multisig release approvals (ADR-0025):
+
+- `/dashboard/campaigns`: founder creates a campaign (project, goal, deadline,
+  milestones + tranche amounts, optional confirmed Devnet token launch link) and signs
+  `create_campaign`.
+- `/projects/<slug>`: public funding panel: goal progress, tranche table, test-mode
+  banner, contribute (signs `contribute`), reviewer `approve_release` (M-of-N),
+  founder/admin release once approvals are met (pro-rata from the vault, 2% fee),
+  supporter `vote_refund` or admin-open refunds on Rejected milestones, claim refund.
+- API: `GET /api/projects/<slug>/campaigns/`, `POST /api/projects/<id>/campaigns/`,
+  `GET /api/funding/campaigns/<id>/`,
+  `POST /api/funding/campaigns/<id>/contribute/`,
+  `POST /api/funding/campaigns/<id>/tranches/<index>/approve/`,
+  `POST /api/funding/campaigns/<id>/tranches/<index>/release/`,
+  `POST /api/funding/campaigns/<id>/tranches/<index>/vote-refund/`,
+  `POST /api/funding/campaigns/<id>/tranches/<index>/admin-open-refunds/`,
+  `POST /api/funding/campaigns/<id>/refund/`. All mutations return signed intents
+  confirmed through `/api/chain/intents/<id>/confirm/`.
+- On-chain instructions live in `project_registry` (Devnet upgrade, 24
+  instructions total): `create_campaign`, `contribute`, `approve_release`,
+  `release_tranche`, `vote_refund`, `admin_open_refunds`, `refund`. Release requires
+  the milestone to be `Verified` on-chain plus `required_approvals` reviewer release
+  approvals; rejected milestones can be resubmitted, refund-voted by supporters, or
+  opened for refunds by the admin.
+- Devnet test SOL only; 2% sandbox fee; no real-value custody. Real-money or public
+  fundraising remains blocked on legal advice and an explicit decision (D4).
+
 ## Proof Engine
 
 Submissions are checked deterministically after on-chain confirmation:
@@ -121,10 +156,13 @@ See `docs/PROJECT_PULSE.md`.
 `/preflight` (and `POST/GET /api/preflight/`) inspects a Devnet **or Mainnet**
 mint, wallet or unsigned transaction and returns observed facts: mint/freeze
 authority, Token-2022 extensions, metadata mutability, holder concentration,
-creator and funding history, and decoded transaction programs. Every check carries
-a source, fetch time and caveat, and a per-check status of `no_issue_observed`,
-`attention`, `unknown` or `not_applicable`. Devnet remains the default; Mainnet
-uses `MAINNET_RPC_URL` for read-only server-side reads. See ADR-0023.
+creator and funding history, and decoded transaction programs. Mainnet mints also
+get a Jupiter-reported liquidity check with a display threshold and caveat; Devnet
+marks it not applicable. Every check carries a source, fetch time and caveat, and a
+per-check status of `no_issue_observed`, `attention`, `unknown` or `not_applicable`.
+Devnet remains the default; Mainnet uses `MAINNET_RPC_URL` for read-only server-side
+reads and the cached Jupiter Price API for the liquidity observation. See ADR-0023
+and ADR-0024.
 
 There is no score, ranking or verdict, and nothing is signed or submitted. Wallet
 labels are declared by the project, append-only, and shown as "declared, not
@@ -157,6 +195,13 @@ python manage.py seed_preflight_tokenomics \
   --supply <raw-base-units> \
   --wallet <team-wallet> \
   --vesting-days 365
+```
+
+To curate the showcase Explore dataset and admin queue for a pitch:
+
+```bash
+cd apps/api
+python manage.py seed_demo_showcase
 ```
 
 To seed the complete demo moderation queue (published team label, pending

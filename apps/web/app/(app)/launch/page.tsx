@@ -67,7 +67,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 function shortAddress(value: string): string {
-  if (!value) return "—";
+  if (!value) return "N/A";
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
 
@@ -365,7 +365,7 @@ export default function LaunchPage() {
               />
               <span className="mt-1 block text-xs text-zinc-500">
                 Token metadata is generated automatically from the name, symbol and
-                description — no URL needed.
+                description, so no URL is needed.
               </span>
             </label>
             <label className="block text-sm">
@@ -441,7 +441,7 @@ export default function LaunchPage() {
                   <div>
                     <dt className="text-zinc-500">Required signers</dt>
                     <dd className="break-all font-mono">
-                      {active.required_signers.length || "—"}
+                      {active.required_signers.length || "N/A"}
                     </dd>
                   </div>
                   <div className="sm:col-span-2">

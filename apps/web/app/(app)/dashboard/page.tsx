@@ -825,7 +825,7 @@ export default function DashboardPage() {
                                     {check.status}
                                   </span>{" "}
                                   {check.label}
-                                  {check.detail ? ` — ${check.detail}` : ""}
+                                  {check.detail ? `: ${check.detail}` : ""}
                                 </li>
                               ))}
                             </ul>

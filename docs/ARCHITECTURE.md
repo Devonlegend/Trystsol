@@ -5,9 +5,9 @@
 | Engine | Present | Code |
 |---|---|---|
 | Trust | Yes | `apps/api/apps/{accounts,projects,milestones,evidence,reviews}`, `programs/project_registry`, `apps/indexer` |
-| Proof Engine | Yes — deterministic v1 | `apps/api/apps/proof_engine` |
-| Project Pulse | Yes — scheduled v1 | `apps/api/apps/project_pulse` |
-| Intelligence | Yes — read-only | `apps/api/apps/{integrations,decision_pages,passport}` |
+| Proof Engine | Yes: deterministic v1 | `apps/api/apps/proof_engine` |
+| Project Pulse | Yes: scheduled v1 | `apps/api/apps/project_pulse` |
+| Intelligence | Yes: read-only | `apps/api/apps/{integrations,decision_pages,passport}` |
 | Launch | No (Phase 6, Gate S) | future provider adapter |
 
 Nothing in Trust imports Launch code. The Launch Engine does not exist yet.

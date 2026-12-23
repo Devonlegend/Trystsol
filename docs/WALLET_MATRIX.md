@@ -1,14 +1,14 @@
-# Wallet Test Matrix — Phase 0
+# Wallet Test Matrix: Phase 0
 
 Last updated: 2026-11-25.
 
 | Wallet | Environment | `signIn` | Path tested | Result | Date |
 |---|---|---|---|---|---|
-| Phantom (browser extension) | Chrome/desktop | unknown in this environment | SIWS `signIn`, with `signMessage` fallback implemented | **Untested by a human** | — |
-| Solflare | — | — | — | **Untested** | — |
-| Backpack | — | — | — | **Untested** | — |
-| Ledger / hardware | — | — | — | **Untested** | — |
-| Mobile wallets | — | — | — | **Untested** | — |
+| Phantom (browser extension) | Chrome/desktop | unknown in this environment | SIWS `signIn`, with `signMessage` fallback implemented | **Untested by a human** | N/A |
+| Solflare | N/A | N/A | N/A | **Untested** | N/A |
+| Backpack | N/A | N/A | N/A | **Untested** | N/A |
+| Ledger / hardware | N/A | N/A | N/A | **Untested** | N/A |
+| Mobile wallets | N/A | N/A | N/A | **Untested** | N/A |
 
 ## Automated coverage (not a substitute for a wallet test)
 

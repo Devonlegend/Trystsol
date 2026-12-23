@@ -1,4 +1,4 @@
-# Operations Runbook — Devnet MVP
+# Operations Runbook: Devnet MVP
 
 Devnet only. The program is unaudited. No real-money flows.
 

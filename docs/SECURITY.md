@@ -1,4 +1,4 @@
-# Security — Phase 0
+# Security: Phase 0
 
 Devnet only. No real-money flows. The program is unaudited.
 

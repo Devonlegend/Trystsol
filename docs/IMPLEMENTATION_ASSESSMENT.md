@@ -1,4 +1,4 @@
-# Implementation Assessment — TrystSol
+# Implementation Assessment: TrystSol
 
 **Date:** 2026-11-28
 **Author:** Implementation agent
@@ -57,7 +57,7 @@ runs the full backend suite. See §8 and §S1.
 | Anchor test count | `grep -c '#[test]'` | 19 tests present (not re-executed) |
 | Indexer build/tests | `cd apps/indexer && npm run build && npm test` | build passed; **5 tests passed** |
 | Web build | `cd apps/web && npm run build` | passed (TypeScript + 6 routes) |
-| Source / docs inspection | — | Full inventory below |
+| Source / docs inspection | N/A | Full inventory below |
 
 The stack is running and healthy as of this assessment.
 
@@ -101,7 +101,7 @@ by the specification:
 
 `initialize_registry`, `register_project`, `update_project_metadata`,
 `create_milestone`, `submit_milestone`, `verify_milestone`, `reject_milestone`,
-`update_project_status` — plus `publish_criteria_template`,
+`update_project_status`, plus `publish_criteria_template`,
 `accept_authority_transfer`, `propose_authority_transfer`, `add_reviewer`,
 `deactivate_reviewer`, `assign_reviewers`, `expire_round`,
 `propose_registry_admin`, `accept_registry_admin`.
@@ -119,14 +119,14 @@ snapshots to the API, and supports backfill. Five tests are recorded as passing.
 
 Routes present:
 
-- `/` — homepage
-- `/login` — SIWS
-- `/dashboard` — founder, reviewer and admin tools
-- `/dashboard/projects/[id]` — project management
-- `/projects/[slug]` — public project/decision page
-- `/tokens/[mint]` — automated token facts
-- `/builders/[id]` — Builder Passport
-- `/robots.ts` — disallow all
+- `/`: homepage
+- `/login`: SIWS
+- `/dashboard`: founder, reviewer and admin tools
+- `/dashboard/projects/[id]`: project management
+- `/projects/[slug]`: public project/decision page
+- `/tokens/[mint]`: automated token facts
+- `/builders/[id]`: Builder Passport
+- `/robots.ts`: disallow all
 
 Wallet adapter with Phantom, memory-only access token and httpOnly refresh cookie.
 
@@ -151,11 +151,11 @@ Status key: **Implemented**, **Partial**, **Missing**, **Blocked**.
 | 2.3 | Automated Proof Engine | **Partial** | `apps/proof_engine`; GitHub/Solana/document/deployment validators; append-only records | no AI assistant, no sandboxed test execution, no expected-response/required-section checks |
 | 2.4 | Human Reviewer System | **Mostly** | R>=2, no reassignment after verdict, expiry, disputes, conflict declarations | no `request clarification`, no `ReviewRound` model |
 | 2.5 | On-chain Registry | **Implemented** | 6 PDAs, 17 instructions, 19 tests | unaudited; assigned reviewers max 5; PDA seeds differ from the proposal (documented) |
-| 2.6 | Builder Passport | **Partial** | `apps/passport` | derived read-only; no builder GitHub link, no `BuilderContribution` history |
+| 2.6 | Builder Passport | **Partial** | `apps/passport`, append-only `BuilderContribution` ledger, proven GitHub repos | read-only; no `ProjectMember`/contributor roles beyond founder, no builders index, no social links |
 | 2.7 | Treasury Transparency | **Partial (D3=B)** | declared wallet, SOL balance, recent signatures | no token balances, allocation, vesting, unlock schedules, transaction rows |
 | 2.8 | Project Pulse | **Partial** | `apps/project_pulse`; 6-hour Celery collection; public API/UI | no streaming, alerts, notifications or project update posts |
 | 3.1 | Jupiter Studio launch | **Blocked** | `docs/GATE_S_REPORT.md` | Gate S not satisfied; no Devnet support documented; Beta |
-| 3.2 | Jupiter Swap / trading | **Missing** | — | no swap client, no Trade tab, no `SwapTransaction` |
+| 3.2 | Jupiter Swap / trading | **Missing** | none | no swap client, no Trade tab, no `SwapTransaction` |
 | 4 | Frontend experience | **Partial** | 7 routes, dashboards | no Explore, Proof-of-Build, Builders index, Activity; no project tabs; no Trade |
 | 5 | Backend architecture | **Implemented** | modular monolith | app names differ from the suggested list (`integrations`, `decision_pages`, `passport`); acceptable |
 | 6 | Wallet authentication | **Implemented** | SIWS, nonce, replay, cookies | manual Phantom matrix still untested |
@@ -164,7 +164,7 @@ Status key: **Implemented**, **Partial**, **Missing**, **Blocked**.
 | 9 | Product/legal boundaries | **Respected** | Devnet, noindex, no sales, no custody | none |
 | 10 | Recorded ADRs | **Respected** | ADR-0007 enforced in code | D3=B is a recorded deviation from the spec's default A |
 | 11 | Gate S | **Investigated, not satisfied** | `docs/GATE_S_REPORT.md` | see report |
-| 12 | Roadmap | **Phases 0-5 done; 6-8 not** | — | automated proof engine (spec Phase 3) is the major omission |
+| 12 | Roadmap | **Phases 0-5 done; 6-8 not** | none | automated proof engine (spec Phase 3) is the major omission |
 | 13 | Testing | **Partial** | 50 + 19 + 5 tests | CI now runs the full backend suite; not yet executed remotely; no browser E2E |
 | 14 | Documentation | **Partial** | see §9 | 6 required documents absent |
 
@@ -247,7 +247,7 @@ be read as "approved".
 
 ## 6. Security and trust findings
 
-### S1. Test Redis configuration — **resolved 2026-11-28**
+### S1. Test Redis configuration: **resolved 2026-11-28**
 
 The authenticated API tests previously hard-coded `redis://127.0.0.1:6380/15`.
 The CI workflow provisions Redis on `6379`, so ten authenticated-API tests errored
@@ -260,7 +260,7 @@ Resolution:
   switches to database 15. No port is hard-coded.
 - `test_auth_api.py` and `test_phase0_flow.py` now use it.
 - CI sets `TEST_REDIS_URL=redis://127.0.0.1:6379/15` and runs
-  `python manage.py test` — the **full** backend suite.
+  `python manage.py test`: the **full** backend suite.
 
 Verified on 2026-11-28: 114 passed on the host against CI-equivalent Redis and 114
 passed inside the Compose API container. The workflow is green on GitHub (run
@@ -271,7 +271,7 @@ A second first-run CI failure was also fixed: the indexer `tsconfig.json` includ
 compiles only `src`; tests run through `tsx` (`npm test`). Both pass locally and in
 the green CI run.
 
-### S2. Reviewer independence — **declarations implemented 2026-11-28**
+### S2. Reviewer independence: **declarations implemented 2026-11-28**
 
 An append-only conflict-of-interest declaration is now required for each reviewer
 and round before a verdict can be prepared, and a declared conflict blocks the
@@ -323,7 +323,7 @@ remain preconditions for any Mainnet step.
 - `.env` is git-ignored; `.env.example` contains no secrets.
 - `noindex` and a visible Devnet banner.
 
-### S8. RPC API keys in INFO logs — **resolved 2026-11-28**
+### S8. RPC API keys in INFO logs: **resolved 2026-11-28**
 
 The live Pulse run showed `httpx` INFO logs printing full RPC URLs, including a
 Helius `api-key` query parameter. The `httpx` and `httpcore` loggers are now pinned
@@ -339,7 +339,7 @@ Present: `User`, `Wallet`, `SignInChallenge`, `RefreshToken`, `FounderProfile`,
 `Reviewer`, `ReviewerAssignment`, `ReviewerConflictDeclaration`, `Review`,
 `Dispute`, `GitHubAccount`, `GitHubProofChallenge`, `TokenCache`,
 `BlockchainTransaction`, `ProcessedSignature`, `IndexerCursor`, `SignedIntent`,
-`ProjectMetric`, `AuditLog`.
+`ProjectMetric`, `AuditLog`, `BuilderContribution`.
 
 Absent or incomplete relative to the specification:
 
@@ -349,7 +349,7 @@ Absent or incomplete relative to the specification:
 | `ProjectMember` | absent |
 | `MilestoneCriteria` (separate per-milestone) | replaced by `VerificationCriteria` templates per ADR-0007 |
 | `ReviewRound` | absent (round is an integer) |
-| `BuilderContribution` | absent (derived in service) |
+| `BuilderContribution` | append-only `passport.BuilderContribution` ledger (founder role; contributor reserved) |
 | `GitHubRepository` | `GitHubAccount` covers the project link; no per-repo record |
 | `TreasuryWallet`, `TreasuryTransaction` | not modelled; read on demand |
 | `Token`, `Launch`, `LaunchProviderRecord` | absent |
@@ -378,7 +378,7 @@ Absent or incomplete relative to the specification:
 
 Required by the specification but absent:
 
-- `docs/GATE_S_REPORT.md` — **now created** with this assessment.
+- `docs/GATE_S_REPORT.md`: **now created** with this assessment.
 - `docs/PROOF_OF_BUILD.md`
 - `docs/EVIDENCE_VALIDATION.md`
 - `docs/JUPITER_INTEGRATION.md`
@@ -400,7 +400,7 @@ The specification's Phases 0-5 are substantially complete, but its Phase 3
 (Automated Proof Engine) was not the phase actually built in this repository. The
 next work should close that gap and the trust-model gaps around it.
 
-### Task 1 — Trust hardening and CI repair (no program change unless C2-B is chosen)
+### Task 1: Trust hardening and CI repair (no program change unless C2-B is chosen)
 
 - ~~Fix S1: make test Redis configurable, run the **full** backend suite in CI.~~
   **Done 2026-11-28.** Awaiting the first remote CI run.
@@ -414,7 +414,7 @@ next work should close that gap and the trust-model gaps around it.
 - Add `ReviewRound` as an off-chain read model for deadlines and expiry metadata.
 - Document the project status model (C5).
 
-### Task 2 — Deterministic Proof Engine v1 — **done 2026-11-28**
+### Task 2: Deterministic Proof Engine v1 (**done 2026-11-28**)
 
 - `apps/proof_engine` with append-only `EvidenceValidation` and a structured report.
 - GitHub validator: repository, commit, pull request, release and Actions run, with
@@ -431,7 +431,7 @@ next work should close that gap and the trust-model gaps around it.
 - Reviewer dashboard shows the report next to the evidence.
 - Still deferred: the AI evidence assistant and sandboxed project-test execution.
 
-### Task 3 — Gate S closure and frontend parity
+### Task 3: Gate S closure and frontend parity
 
 - Obtain written answers from Jupiter on Devnet/testnet support, API key access,
   Beta terms and third-party integrator terms. Gate S remains **not satisfied**
@@ -461,7 +461,7 @@ orchestration, swap execution, Mainnet, audit, multisig.
 
 ---
 
-## Appendix — API surface (implemented)
+## Appendix: API surface (implemented)
 
 Auth: nonce, verify, refresh, logout, me, admin role change.
 
@@ -484,6 +484,6 @@ Project Pulse: project pulse report (GET) and admin collection queue (POST).
 
 Decision pages: project and token.
 
-Passport: builder by user ID.
+Passport: builder by user ID (contributions, proven GitHub repos).
 
 This inventory is derived from the URL configuration, not from intent documents.

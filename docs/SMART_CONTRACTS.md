@@ -1,4 +1,4 @@
-# Smart Contracts — Phase 0 (amended)
+# Smart Contracts: Phase 0 (amended)
 
 Program: `project_registry`
 Program ID (Devnet): `CThoKseeGQf6wN4jVADhLm549Nw89rsNL8p684iTK8BB`

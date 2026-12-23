@@ -442,7 +442,7 @@ export function CriteriaSpecBuilder({
                           >
                             {PREDICATE_OPTIONS.map(([value, label]) => (
                               <option key={value} value={value}>
-                                {value} — {label}
+                                {value}: {label}
                               </option>
                             ))}
                           </select>

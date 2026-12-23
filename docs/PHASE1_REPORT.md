@@ -1,4 +1,4 @@
-# Phase 1 Report — Foundation
+# Phase 1 Report: Foundation
 
 **Date:** 2026-11-25
 **Status:** Phase 1 foundation implemented and verified locally. Awaiting approval
@@ -22,10 +22,10 @@ production guardrails, CI with dependency audits, and an explicit audit policy.
 - `docker compose up --build` is the standard local/staging command.
 
 ### Celery
-- `apps.chain.tasks.check_rpc_health` — calls the server RPC.
-- `apps.chain.tasks.reconcile_chain_state` — checks that milestones with a chain
+- `apps.chain.tasks.check_rpc_health`: calls the server RPC.
+- `apps.chain.tasks.reconcile_chain_state`: checks that milestones with a chain
   PDA still exist; logs mismatches without mutating records.
-- `apps.chain.tasks.prune_expired_intents` — removes long-expired unconsumed
+- `apps.chain.tasks.prune_expired_intents`: removes long-expired unconsumed
   intents.
 - Static beat schedule (5 min / 15 min / daily). No extra beat database is needed.
 

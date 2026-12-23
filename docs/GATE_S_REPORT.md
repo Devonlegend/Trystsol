@@ -1,8 +1,8 @@
-# Gate S Report — Launch Provider Approval
+# Gate S Report: Launch Provider Approval
 
 **Date:** 2026-11-28
 **Status:** Investigation complete. **Gate S is NOT satisfied.**
-**Decision requested:** none yet — this report records facts and blockers; it does
+**Decision requested:** none yet; this report records facts and blockers; it does
 not authorise implementation.
 **Scope:** Jupiter Studio (token launching) and Jupiter Swap (embedded trading),
 assessed against §11 of the Master Product & Engineering Specification.
@@ -53,8 +53,8 @@ capability has been invented.
 | Studio DBC create-tx reference | https://developers.jup.ag/docs/api-reference/studio/dbc-pool-create-tx |
 | Swap API overview | https://developers.jup.ag/docs/swap |
 | Jupiter docs index | https://developers.jup.ag/docs/llms.txt |
-| Jupiter user docs — Studio | https://docs.jup.ag/user-docs/launch/studio |
-| Jupiter user docs — graduation and fees | https://docs.jup.ag/user-docs/launch/studio/graduation-and-fees |
+| Jupiter user docs: Studio | https://docs.jup.ag/user-docs/launch/studio |
+| Jupiter user docs: graduation and fees | https://docs.jup.ag/user-docs/launch/studio/graduation-and-fees |
 | Developer platform / keys | https://developers.jup.ag/docs/portal/setup |
 | Rate limits | https://developers.jup.ag/docs/portal/rate-limits |
 
@@ -66,7 +66,7 @@ to require written confirmation rather than assume support.
 
 ---
 
-## 3. Jupiter Studio — findings
+## 3. Jupiter Studio: findings
 
 ### 3.1 Access, tiers and authentication
 
@@ -160,14 +160,14 @@ Per Jupiter user documentation:
 
 TrystSol must never present creator-fee estimates as guaranteed income.
 
-### 3.6 Network support — the critical finding
+### 3.6 Network support: the critical finding
 
 | Question | Finding |
 |---|---|
 | Is a Devnet endpoint documented for Studio? | **No** |
 | Is a Testnet endpoint documented? | **No** |
-| Do official examples target Mainnet? | **Yes** — the claim-fee example uses `https://api.mainnet-beta.solana.com` |
-| Does the OpenAPI schema declare a cluster? | **No** — only an HTTPS base URL |
+| Do official examples target Mainnet? | **Yes**: the claim-fee example uses `https://api.mainnet-beta.solana.com` |
+| Does the OpenAPI schema declare a cluster? | **No**: only an HTTPS base URL |
 | Is there a documented sandbox? | **No** |
 | Can a launch be simulated without creating a real token? | Not documented |
 
@@ -197,7 +197,7 @@ These are Gate S blockers, not engineering details.
 
 ---
 
-## 4. Jupiter Swap — findings (separate integration)
+## 4. Jupiter Swap: findings (separate integration)
 
 Swap is **not** the same product as Studio and must remain a separate service.
 
@@ -239,7 +239,7 @@ Consequences for TrystSol:
 | 1. API access | REST API, Beta, API key via Developer Platform, lite tier without key | Documented |
 | 2. API key requirements | `x-api-key`; scoped permissions; rate-limited | Documented |
 | 3. Supported launch operations | create-tx, submit, pool addresses, fee query, fee claim | Documented |
-| 4. Devnet availability | **Not documented** | Unconfirmed — blocker |
+| 4. Devnet availability | **Not documented** | Unconfirmed (blocker) |
 | 5. Signing/submission flow | Server builds, founder signs, signed tx submitted to Studio | Documented |
 | 6. DBC configuration | quote mint, market caps, vesting, anti-snipe, fee, LP lock | Documented |
 | 7. Creator fee | 50% of 1%/2% fee; claim endpoints | Documented |
@@ -265,14 +265,14 @@ Studio launch is a **multi-step state machine**, not a single
 
 Recommended capability declaration (to be implemented only after Gate S):
 
-- `create_launch_intent` — build and return the unsigned payload, mint and upload
+- `create_launch_intent`: build and return the unsigned payload, mint and upload
   targets.
-- `finalize_launch` — accept the signed transaction and submit it to the provider.
-- `get_launch` — resolve locally stored mint/configKey; optionally enrich with the
+- `finalize_launch`: accept the signed transaction and submit it to the provider.
+- `get_launch`: resolve locally stored mint/configKey; optionally enrich with the
   addresses endpoint.
-- `get_launch_status` — **derived** from on-chain state, not a provider endpoint.
-- `get_pool_info` — provider addresses endpoint plus on-chain reads.
-- `get_supported_capabilities` — static, explicit declaration.
+- `get_launch_status`: **derived** from on-chain state, not a provider endpoint.
+- `get_pool_info`: provider addresses endpoint plus on-chain reads.
+- `get_supported_capabilities`: static, explicit declaration.
 
 Do not assume a launch ID exists. Do not assume status or cancellation endpoints
 exist. Do not build a Meteora DBC operating system.

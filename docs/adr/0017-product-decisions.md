@@ -10,19 +10,19 @@ only under the defaults until answered. The human answered after Phase 5.
 
 ## Decisions
 
-1. **D1 — Evidence only.** TrystSol never holds, releases or custodies money. No
+1. **D1: Evidence only.** TrystSol never holds, releases or custodies money. No
    escrow or community-treasury program is built. This keeps the MVP out of custody
    and money-transmission scope.
-2. **D2 — Jupiter Studio API is the preferred launch provider**, but Phase 6 remains
+2. **D2: Jupiter Studio API is the preferred launch provider**, but Phase 6 remains
    blocked by Gate S. No Studio code, calls, tables or provider-specific terms are
    added before the gate. The adapter boundary is the only commitment now.
-3. **D3 — Basic treasury view.** A project may declare a wallet; the public page shows
+3. **D3: Basic treasury view.** A project may declare a wallet; the public page shows
    its SOL balance and recent transaction signatures with chain, source, fetch time
    and a caveat that ownership is not proven. No custody, token valuation, streaming
    monitors or alerts.
-4. **D4 — Devnet, information-only, no payments.** Legal advice and a written
+4. **D4: Devnet, information-only, no payments.** Legal advice and a written
    decision are required before any public/payment/Mainnet step.
-5. **D5 — Admin-appointed reviewers**, with conflict declarations. External reviewer
+5. **D5: Admin-appointed reviewers**, with conflict declarations. External reviewer
    nomination can be revisited for a pilot.
 
 ## Consequences

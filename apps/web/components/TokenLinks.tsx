@@ -120,7 +120,7 @@ export function TokenLinks({
       </div>
       <p className="mt-3 text-xs text-zinc-500">
         External links open third-party sites. Data there is their observation, not a
-        TrystSol verdict or endorsement. Information only — not investment advice.
+        TrystSol verdict or endorsement. Information only, not investment advice.
       </p>
     </section>
   );

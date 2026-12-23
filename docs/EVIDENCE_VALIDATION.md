@@ -1,4 +1,4 @@
-# Evidence Validation — Proof Engine v1
+# Evidence Validation: Proof Engine v1
 
 **Date:** 2026-11-28
 **Status:** Deterministic v1 implemented. AI assistance and sandboxed integration
