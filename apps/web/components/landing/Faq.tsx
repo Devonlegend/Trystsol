@@ -27,9 +27,29 @@ const FAQS = [
       "No. There is no score, league table, safety grade or recommendation. Decision pages show reviewed claims and automated facts next to each other so a reader can inspect the record directly. The absence of a number is deliberate.",
   },
   {
+    question: "How does milestone-gated funding work?",
+    answer:
+      "Founders publish a campaign with 1–5 tranches tied to on-chain milestones. Supporters pledge Devnet SOL into a campaign vault. It is keep-what-you-raise: verified milestones release pro-rata from the vault once the milestone’s assigned reviewers approve the release on-chain (an M-of-N reviewer multisig). A 2% sandbox fee is taken from each released tranche, and the rest goes to the founder.",
+  },
+  {
+    question: "Is the funding real money?",
+    answer:
+      "No. The funding loop is a Devnet test-mode sandbox using valueless test SOL only. TrystSol does not hold real-value funds, and real-money funding, custody or Mainnet are out of scope until legal advice and an explicit decision. Anything labelled test-mode is a demonstration, not an investment product.",
+  },
+  {
+    question: "What happens if a funded milestone is rejected?",
+    answer:
+      "Nothing refunds automatically. The founder can resubmit the milestone for review while the campaign remains active. Supporters can also cast a refund vote weighted by contribution (a strict majority of contributed weight opens pro-rata refunds for the remaining vault), or the registry admin can open refunds directly. Each contribution can be claimed once.",
+  },
+  {
+    question: "What fee does TrystSol charge?",
+    answer:
+      "In the Devnet sandbox, 2% of each released tranche goes to the fee recipient; contributions themselves carry no fee and the un-released vault balance is refundable pro-rata if refunds open. Fees on real-money campaigns are not enabled and would require a separate decision.",
+  },
+  {
     question: "Which chain is this on?",
     answer:
-      "The current implementation runs on Solana Devnet. Project approvals, reviewer appointments, criteria templates, milestone submissions, verdicts and dispute resolutions are recorded there. Mainnet and real-money flows are out of scope while the project is in staging.",
+      "Everything runs on Solana Devnet. Project approvals, reviewer appointments, criteria templates, milestone submissions, verdicts, disputes and the milestone-gated funding sandbox are recorded there, with test SOL only. Mainnet and real-money flows are out of scope.",
   },
   {
     question: "Can a verdict be disputed?",

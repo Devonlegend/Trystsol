@@ -52,6 +52,13 @@ const TABS = [
       "Founder-declared allocations compared with observed balances and decoded vesting.",
     icon: ChartPie,
   },
+  {
+    id: "funding",
+    label: "Milestone funding",
+    blurb:
+      "Devnet supporters pledge test SOL into a vault; verified milestones release tranches after reviewer approvals.",
+    icon: Coins,
+  },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -430,7 +437,7 @@ function PreflightPanel() {
 function TokenomicsPanel() {
   const buckets = [
     { label: "Team", declared: "18%", observed: "18.0%", width: "18%", tone: "emerald" as const, status: "Observed" },
-    { label: "Insider", declared: "8%", observed: "—", width: "8%", tone: "zinc" as const, status: "Declared only" },
+    { label: "Insider", declared: "8%", observed: "N/A", width: "8%", tone: "zinc" as const, status: "Declared only" },
     { label: "Treasury", declared: "24%", observed: "24.0%", width: "24%", tone: "emerald" as const, status: "Observed" },
     { label: "Liquidity", declared: "15%", observed: "14.7%", width: "15%", tone: "rose" as const, status: "Shortfall" },
     { label: "Community", declared: "35%", observed: "35.0%", width: "35%", tone: "emerald" as const, status: "Observed" },
@@ -526,11 +533,119 @@ function TokenomicsPanel() {
   );
 }
 
+
+function FundingPanel() {
+  const rows = [
+    {
+      title: "Milestone 1: Indexer backfill",
+      meta: "Verified · 2/2 reviewer release approvals",
+      source: "tx 4kP2… · tranche released 3.2 SOL · fee 0.064 SOL",
+      tone: "emerald" as const,
+      label: "Released",
+    },
+    {
+      title: "Milestone 2: Dashboard export",
+      meta: "Verified · awaiting second reviewer release approval",
+      source: "evidence sha256 71c0… · criteria v2",
+      tone: "sky" as const,
+      label: "1/2 approvals",
+    },
+    {
+      title: "Milestone 3: Public API",
+      meta: "Under review · round 1",
+      source: "submitted evidence · reviewer wallet 8f3a…",
+      tone: "zinc" as const,
+      label: "In review",
+    },
+  ];
+  return (
+    <div>
+      <PanelHead
+        eyebrow="Milestone-gated funding · Devnet test mode"
+        title="Orbit Tools: Indexer tranche raise"
+        right={
+          <>
+            <StatusPill tone="amber">Test SOL only</StatusPill>
+            <PreviewTag />
+          </>
+        }
+      />
+      <div className="space-y-3 p-4 sm:p-6">
+        <div className="grid grid-cols-3 divide-x divide-zinc-900/[0.08] dark:divide-white/[0.06] rounded-lg border border-zinc-900/[0.08] dark:border-white/[0.06] bg-zinc-900/[0.025] dark:bg-white/[0.015]">
+          {[
+            ["Raised", "6.4 / 10 SOL"],
+            ["Released", "3.2 SOL"],
+            ["Fee (2%)", "0.064 SOL"],
+          ].map(([label, value]) => (
+            <div key={label} className="px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+                {label}
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                {value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2">
+          {rows.map((row) => (
+            <div
+              key={row.title}
+              className="rounded-lg border border-zinc-900/[0.08] dark:border-white/[0.06] bg-zinc-900/[0.025] dark:bg-white/[0.015] px-3 py-3"
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className={cn(
+                    "mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border",
+                    row.tone === "emerald" &&
+                      "border-emerald-600/[0.35] dark:border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                    row.tone === "sky" &&
+                      "border-sky-600/[0.35] dark:border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+                    row.tone === "zinc" &&
+                      "border-zinc-900/[0.12] dark:border-white/10 bg-zinc-900/[0.05] dark:bg-white/[0.04] text-zinc-600 dark:text-zinc-400",
+                  )}
+                >
+                  {row.tone === "emerald" ? (
+                    <Check className="size-3.5" aria-hidden />
+                  ) : row.tone === "sky" ? (
+                    <Clock4 className="size-3.5" aria-hidden />
+                  ) : (
+                    <CircleDashed className="size-3.5" aria-hidden />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="line-clamp-2 min-w-0 text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                      {row.title}
+                    </p>
+                    <StatusPill tone={row.tone}>{row.label}</StatusPill>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] text-zinc-500">{row.meta}</p>
+                  <SourceLine>{row.source}</SourceLine>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="rounded-lg border border-zinc-900/[0.08] dark:border-white/[0.06] bg-zinc-900/[0.025] dark:bg-white/[0.015] px-3 py-2 text-[11px] leading-5 text-zinc-500">
+          <LockKeyhole className="mr-1 inline size-3 text-zinc-600 dark:text-zinc-400" aria-hidden />
+          Keep-what-you-raise · 2% fee on released tranches · rejected milestones can be
+          resubmitted, refund-voted by supporters, or opened for refunds by an admin.
+          Test SOL only.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const PANELS: Record<TabId, React.ReactNode> = {
   decision: <DecisionPanel />,
   passport: <PassportPanel />,
   preflight: <PreflightPanel />,
   tokenomics: <TokenomicsPanel />,
+  funding: <FundingPanel />,
 };
 
 export function TabsSection() {
@@ -540,14 +655,14 @@ export function TabsSection() {
     <section id="inspect" className="section border-t border-zinc-900/[0.08] dark:border-white/[0.06]">
       <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow">Four records, one source of truth</p>
+          <p className="eyebrow">Five records, one source of truth</p>
           <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl">
-            One record. Four ways to inspect it.
+            One record. Five ways to inspect it.
           </h2>
           <p className="mt-5 text-lg leading-8 text-zinc-600 dark:text-zinc-400">
             The same evidence appears as a public decision page, a builder history,
-            a launch pre-flight, and a declared tokenomics comparison. Nothing is
-            reduced to a single number.
+            a launch pre-flight, a declared tokenomics comparison, and a Devnet
+            milestone-gated funding campaign. Nothing is reduced to a single number.
           </p>
         </div>
 

@@ -423,6 +423,11 @@ body {
   }
 }
 
+/* Hero background video: vivid, crisp rendition on top of the encoded grade. */
+.hero-backdrop-media {
+  filter: saturate(1.08) contrast(1.04);
+}
+
 /* Decorative helpers used by the marketing page. */
 .grid-fade {
   background-image:

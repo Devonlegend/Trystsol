@@ -6,11 +6,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import { LogoMark } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/auth";
 
 const MARKETING_LINKS = [
   { href: "/explore", label: "Explore" },
+  { href: "/campaigns", label: "Funding" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#inspect", label: "What you can inspect" },
   { href: "/#roles", label: "Who it's for" },
@@ -19,8 +21,9 @@ const MARKETING_LINKS = [
 
 const APP_LINKS = [
   { href: "/explore", label: "Explore" },
+  { href: "/campaigns", label: "Funding" },
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/launch", label: "Launch" },
+  { href: "/launch", label: "Token launch" },
   { href: "/preflight", label: "Pre-flight" },
 ];
 
@@ -31,23 +34,7 @@ function Brand() {
       className="group flex shrink-0 items-center gap-2.5 rounded-md text-[15px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
       aria-label="TrystSol home"
     >
-      <span className="relative flex size-8 items-center justify-center rounded-[7px] border border-cyan-700/[0.35] dark:border-cyan-300/25 bg-gradient-to-b from-cyan-300/[0.2] to-blue-500/[0.05] text-cyan-900 dark:text-cyan-100 shadow-[inset_0_1px_0_rgba(165,243,252,0.2),0_0_22px_-8px_rgba(34,211,238,0.6)] transition group-hover:border-cyan-700/[0.6] dark:group-hover:border-cyan-300/50">
-        <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" aria-hidden>
-          <path
-            d="M4.8 8.35 12 4.6l7.2 3.75v7.3L12 19.4l-7.2-3.75v-7.3Z"
-            stroke="currentColor"
-            strokeWidth="1.35"
-            strokeLinejoin="round"
-          />
-          <path
-            d="m8.4 12.5 2.35 2.25 4.85-5.1"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
+      <LogoMark idPrefix="header-logo" className="size-8 shrink-0" />
       <span>TrystSol</span>
     </Link>
   );

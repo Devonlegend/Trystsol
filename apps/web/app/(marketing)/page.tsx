@@ -24,8 +24,8 @@ import {
 import Link from "next/link";
 
 import { GitHubMark } from "@/components/icons/GitHubMark";
+import { TrystWave } from "@/components/TrystWave";
 import { Faq } from "@/components/landing/Faq";
-import { HeroMockup } from "@/components/landing/HeroMockup";
 import { StackLogos } from "@/components/landing/StackLogos";
 import { TabsSection } from "@/components/landing/TabsSection";
 import { cn } from "@/lib/cn";
@@ -308,8 +308,16 @@ function HowItWorks() {
       icon: Link2,
       title: "Read the receipt",
       description:
-        "The decision page shows the verdict, evidence hash, reviewer wallet, transaction and timestamp — plus any dispute and resolution.",
+        "The decision page shows the verdict, evidence hash, reviewer wallet, transaction and timestamp, plus any dispute and resolution.",
       footer: "tx signature + slot · published",
+    },
+    {
+      number: "04",
+      icon: Coins,
+      title: "Release, only when verified",
+      description:
+        "In a Devnet test-mode funding campaign, supporters pledge into a vault. Verified milestones release pro-rata once their reviewers approve on-chain.",
+      footer: "vault PDA · 2% sandbox fee · test SOL only",
     },
   ];
 
@@ -320,11 +328,12 @@ function HowItWorks() {
           <div className="max-w-2xl">
             <p className="eyebrow">How it works</p>
             <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl">
-              The record is built in three steps.
+              The record is built in four steps.
             </h2>
             <p className="mt-5 text-lg leading-8 text-zinc-600 dark:text-zinc-400">
               No black box and no editorial voice. The same sequence produces every
-              published outcome.
+              published outcome, and, in the Devnet sandbox, unlocks funding only
+              after the work is verified.
             </p>
           </div>
           <a
@@ -336,7 +345,7 @@ function HowItWorks() {
           </a>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step) => (
             <div
               key={step.number}
@@ -456,6 +465,15 @@ function TrustSection() {
           </p>
           <p className="mt-0.5 text-[11px] text-zinc-700 dark:text-zinc-300">18 commits / 30d</p>
         </div>
+        <div className="absolute bottom-28 right-[7%] z-10 hidden rounded-lg border border-cyan-700/[0.25] dark:border-cyan-300/20 bg-white/85 dark:bg-[#081014]/85 px-3 py-2 backdrop-blur md:block">
+          <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-cyan-800/70 dark:text-cyan-200/60">
+            <Coins className="size-3" aria-hidden />
+            Funding · test mode
+          </p>
+          <p className="mt-0.5 text-[11px] text-zinc-700 dark:text-zinc-300">
+            Verified milestone → tranche released
+          </p>
+        </div>
         <div className="absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-cyan-700/[0.3] dark:border-cyan-300/20 bg-white/90 dark:bg-[#081014]/90 px-4 py-2 text-[10px] uppercase tracking-[0.14em] text-cyan-800/80 dark:text-cyan-200/60 backdrop-blur sm:flex">
           <LockKeyhole className="size-3" aria-hidden />
           No score · no ranking · no advice
@@ -500,6 +518,22 @@ function RolesSection() {
       featured: true,
     },
     {
+      icon: Coins,
+      title: "Supporters",
+      tagline: "Back the receipts.",
+      description:
+        "Pledge Devnet test SOL into a milestone-gated campaign and let verified work unlock each tranche.",
+      points: [
+        "Keep-what-you-raise vault releases pro-rata",
+        "Reviewer approvals required before any release",
+        "Vote (weighted by contribution) to open refunds on rejected milestones",
+      ],
+      cta: {
+        href: "/campaigns",
+        label: "Browse funding campaigns",
+      },
+    },
+    {
       icon: Eye,
       title: "Readers",
       tagline: "Inspect the source.",
@@ -527,11 +561,11 @@ function RolesSection() {
           </h2>
           <p className="mt-5 text-lg leading-8 text-zinc-600 dark:text-zinc-400">
             One shared record for the people doing the work, the people checking it,
-            and the people reading it.
+            the people backing it, and the people reading it.
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {roles.map((role) => (
             <article
               key={role.title}
@@ -602,21 +636,22 @@ function ClosingCta() {
           aria-hidden
         />
         <div className="relative mx-auto max-w-2xl">
-          <p className="chip mx-auto">
-            <span className="size-1.5 rounded-full bg-emerald-400/80" aria-hidden />
-            Devnet staging is live
-          </p>
-          <h2 className="mt-6 text-balance text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl">
+          <h2 className="text-balance text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl">
             Start with the evidence.
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Read public records or run a Devnet or Mainnet token pre-flight without
-            a wallet. Sign in only if you are submitting or reviewing a milestone.
+            Read public records, back a builder in the Devnet test-mode funding
+            sandbox, or run a token pre-flight without a wallet. Sign in only when
+            you submit evidence, review a milestone, or contribute.
           </p>
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
             <Link href="/explore" className="btn btn-primary btn-lg">
               Explore project records
               <ArrowRight className="size-4" aria-hidden />
+            </Link>
+            <Link href="/campaigns" className="btn btn-secondary btn-lg">
+              Back a builder
+              <Coins className="size-4" aria-hidden />
             </Link>
             <Link href="/preflight" className="btn btn-secondary btn-lg">
               Check a token or wallet
@@ -626,7 +661,7 @@ function ClosingCta() {
           <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-600">
             <span>Wallet sign-in</span>
             <span aria-hidden>·</span>
-            <span>Solana Devnet</span>
+            <span>Solana Devnet · test SOL only</span>
             <span aria-hidden>·</span>
             <span>No score, ranking or investment advice</span>
           </p>
@@ -639,55 +674,42 @@ function ClosingCta() {
 export default function HomePage() {
   return (
     <>
-      <section className="relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] grid-fade opacity-60"
-          aria-hidden
-        />
-        <div className="container-page relative pt-20 sm:pt-28">
+      <section className="relative flex min-h-[calc(100svh-4.5rem)] items-center overflow-hidden">
+        <TrystWave />
+        <div className="container-page relative z-10 w-full py-16 sm:py-24">
           <div className="mx-auto max-w-4xl text-center">
-            <a
-              href="#how-it-works"
-              className="inline-flex items-center gap-2 rounded-full border border-cyan-700/[0.3] dark:border-cyan-300/20 bg-cyan-400/[0.06] px-3 py-1.5 text-xs font-medium text-cyan-800/80 dark:text-cyan-200/80 transition hover:border-cyan-700/[0.55] dark:hover:border-cyan-300/45 hover:text-cyan-900 dark:hover:text-cyan-100"
-            >
-              <span className="size-1.5 rounded-full bg-emerald-400/80" aria-hidden />
-              Devnet staging · information only
-              <ArrowRight className="size-3.5" aria-hidden />
-            </a>
-
-            <h1 className="mt-8 text-balance text-[clamp(3.25rem,8vw,6rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-gradient text-glow">
-              Proof, not promises.
+            <h1 className="text-balance text-[clamp(3.25rem,8vw,6rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-gradient text-glow">
+              Proof, then funding.
             </h1>
 
             <p className="mx-auto mt-8 max-w-2xl text-lg leading-8 text-zinc-600 dark:text-zinc-400 sm:text-xl">
               TrystSol records development milestones, checks the evidence with
               independent reviewers, and publishes each outcome with its on-chain
-              source and timestamp.
+              source and timestamp, then lets everyday supporters back builders
+              through milestone-gated funding on Devnet.
             </p>
 
-            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/explore" className="btn btn-primary btn-lg">
-                Explore project records
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-              <Link href="/preflight" className="btn btn-secondary btn-lg">
-                Check a token or wallet
-                <ScanSearch className="size-4" aria-hidden />
-              </Link>
+            <div className="translate-y-10 sm:translate-y-16">
+              <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Link href="/explore" className="btn btn-primary btn-lg">
+                  Explore project records
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+                <Link href="/preflight" className="btn btn-secondary btn-lg">
+                  Check a token or wallet
+                  <ScanSearch className="size-4" aria-hidden />
+                </Link>
+              </div>
+
+              <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-600">
+                <span>Wallet sign-in</span>
+                <span aria-hidden>·</span>
+                <span>Solana Devnet · test SOL only</span>
+                <span aria-hidden>·</span>
+                <span>No score, ranking or investment advice</span>
+              </p>
             </div>
-
-            <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-600">
-              <span>Wallet sign-in</span>
-              <span aria-hidden>·</span>
-              <span>Solana Devnet</span>
-              <span aria-hidden>·</span>
-              <span>No score, ranking or investment advice</span>
-            </p>
           </div>
-        </div>
-
-        <div className="container-page relative pb-10">
-          <HeroMockup />
         </div>
       </section>
 
