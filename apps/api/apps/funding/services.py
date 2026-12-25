@@ -195,7 +195,7 @@ def create_campaign(project: Project, user, data: dict) -> tuple[Campaign, objec
     tranche_inputs = data["tranches"]
     if not 1 <= len(tranche_inputs) <= MAX_TRANCHES:
         raise FundingError(
-            f"Campaigns need between 1 and {MAX_TRANCHES} milestone tranches.",
+            f"Campaigns need between 1 and {MAX_TRANCHES} milestone slices.",
             "tranches_invalid",
         )
     milestone_ids = [item["milestone_id"] for item in tranche_inputs]
@@ -207,7 +207,7 @@ def create_campaign(project: Project, user, data: dict) -> tuple[Campaign, objec
     }
     if len(milestones) != len(milestone_ids):
         raise FundingError(
-            "Every tranche must reference a milestone belonging to this project.",
+            "Every slice must reference a milestone belonging to this project.",
             "tranches_invalid",
         )
     total = 0
@@ -216,17 +216,17 @@ def create_campaign(project: Project, user, data: dict) -> tuple[Campaign, objec
         milestone = milestones[item["milestone_id"]]
         if not milestone.onchain_milestone_pda:
             raise FundingError(
-                "Every tranche milestone must be registered on-chain first.",
+                "Every slice milestone must be registered on-chain first.",
                 "milestone_not_registered",
             )
         amount = int(item["amount_lamports"])
         if amount <= 0:
-            raise FundingError("Tranche amounts must be positive.", "tranches_invalid")
+            raise FundingError("Slice amounts must be positive.", "tranches_invalid")
         total += amount
         ordered.append((milestone, amount))
     if total != goal:
         raise FundingError(
-            "Tranche amounts must add up to the campaign goal.", "goal_mismatch"
+            "Your slices must add up to your goal.", "goal_mismatch"
         )
 
     campaign_id = uuid.uuid4()
@@ -378,13 +378,13 @@ def _campaign_tranche(campaign: Campaign, tranche_index: int) -> CampaignTranche
         campaign.tranches.select_related("milestone").order_by("order", "created_at")
     )
     if tranche_index < 0 or tranche_index >= len(tranches):
-        raise FundingError("Unknown tranche.", "tranche_invalid")
+        raise FundingError("Unknown slice.", "tranche_invalid")
     return tranches[tranche_index]
 
 
 @transaction.atomic
 def prepare_approve_release(campaign: Campaign, tranche_index: int, user):
-    """A reviewer assigned to the tranche milestone approves release on-chain."""
+    """A reviewer assigned to the slice milestone approves release on-chain."""
     _require_sandbox()
     campaign = (
         Campaign.objects.select_for_update()
@@ -395,7 +395,7 @@ def prepare_approve_release(campaign: Campaign, tranche_index: int, user):
         raise FundingError("Campaign is not active.", "invalid_state")
     tranche = _campaign_tranche(campaign, tranche_index)
     if tranche.released:
-        raise FundingError("This tranche has already been released.", "tranche_released")
+        raise FundingError("This slice has already been released.", "tranche_released")
     milestone = tranche.milestone
     if milestone.status != MilestoneStatus.VERIFIED:
         raise FundingError(
@@ -406,7 +406,7 @@ def prepare_approve_release(campaign: Campaign, tranche_index: int, user):
         raise FundingError("Milestone is not registered on-chain.", "milestone_not_registered")
     if tranche.release_approvals >= milestone.required_approvals:
         raise FundingError(
-            "This tranche already has enough reviewer release approvals.",
+            "This slice already has enough reviewer release approvals.",
             "release_already_approved",
         )
     reviewer = Reviewer.objects.filter(user=user, active=True).first()
@@ -475,10 +475,10 @@ def prepare_release(campaign: Campaign, tranche_index: int, user):
         raise FundingError("Campaign is not active.", "invalid_state")
     tranche = _campaign_tranche(campaign, tranche_index)
     if tranche.released:
-        raise FundingError("This tranche has already been released.", "tranche_released")
+        raise FundingError("This slice has already been released.", "tranche_released")
     if tranche.milestone.status != MilestoneStatus.VERIFIED:
         raise FundingError(
-            "The linked milestone must be Verified before this tranche can be released.",
+            "The linked milestone must be Verified before this slice can be released.",
             "milestone_not_verified",
         )
     if tranche.release_approvals < tranche.milestone.required_approvals:
@@ -528,7 +528,7 @@ def prepare_vote_refund(campaign: Campaign, tranche_index: int, user):
         raise FundingError("Campaign is not active.", "invalid_state")
     tranche = _campaign_tranche(campaign, tranche_index)
     if tranche.released:
-        raise FundingError("This tranche has already been released.", "tranche_released")
+        raise FundingError("This slice has already been released.", "tranche_released")
     if tranche.milestone.status != MilestoneStatus.REJECTED:
         raise FundingError(
             "Refund votes are only available while the milestone is Rejected.",
@@ -591,7 +591,7 @@ def prepare_admin_open_refunds(campaign: Campaign, tranche_index: int, user):
         raise FundingError("Campaign is not active.", "invalid_state")
     tranche = _campaign_tranche(campaign, tranche_index)
     if tranche.released:
-        raise FundingError("This tranche has already been released.", "tranche_released")
+        raise FundingError("This slice has already been released.", "tranche_released")
     if tranche.milestone.status != MilestoneStatus.REJECTED:
         raise FundingError("The milestone is not Rejected.", "milestone_not_rejected")
     if not tranche.milestone.onchain_milestone_pda:

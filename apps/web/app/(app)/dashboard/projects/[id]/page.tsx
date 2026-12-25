@@ -499,7 +499,7 @@ export default function ManageProjectPage() {
             </p>
           ) : (
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              Prove commit control with a signed file. A repository URL alone proves nothing.
+              Add a signed file to prove you can commit here. A link alone proves nothing.
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">

@@ -116,7 +116,7 @@ function PulseItem({
 
 export function HeroMockup() {
   return (
-    <figure className="relative mx-auto mt-16 max-w-6xl sm:mt-20">
+    <figure className="relative mx-auto mt-16 max-w-6xl overflow-x-clip sm:mt-20">
       <div
         className="pointer-events-none absolute -inset-x-24 -top-40 bottom-0 -z-10 opacity-80"
         aria-hidden

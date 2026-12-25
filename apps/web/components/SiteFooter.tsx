@@ -131,7 +131,7 @@ export function SiteFooter({ variant = "app" }: { variant?: "app" | "marketing" 
           signals, safety ratings or rankings. Verification means the published
           criteria were met, not that a project is safe. Records and the funding
           sandbox run on Solana Devnet with valueless test SOL only; a 2% sandbox fee
-          applies to released tranches. TrystSol never holds real-value funds, and
+          applies to released slices. TrystSol never holds real-value funds, and
           Mainnet or real-money funding is out of scope.
         </div>
 

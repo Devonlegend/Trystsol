@@ -27,7 +27,7 @@ export default function CampaignsPage() {
       .catch((caught) => {
         if (!cancelled) {
           setError(
-            caught instanceof Error ? caught.message : "Could not load campaigns.",
+            caught instanceof Error ? caught.message : "We couldn’t load this. Try again.",
           );
         }
       })
@@ -44,13 +44,11 @@ export default function CampaignsPage() {
       <header className="space-y-3">
         <p className="text-sm uppercase tracking-widest text-zinc-500">Funding</p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Back builders milestone by milestone
+          Back the receipts
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          Devnet test-mode campaigns let everyday supporters pledge valueless test SOL
-          into an on-chain vault. Funds release pro-rata as milestones are Verified and
-          their reviewers approve release on-chain; a 2% sandbox fee applies to released
-          tranches. No wallet or sign-in is needed to browse.
+          Test SOL only. Money unlocks when work is verified and reviewers approve. 2% fee
+          on released slices.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/explore" className="btn btn-secondary btn-sm">
@@ -63,10 +61,10 @@ export default function CampaignsPage() {
       </header>
 
       <Notice>
-        Devnet test-mode sandbox · valueless test SOL only · keep-what-you-raise · 2%
-        fee on released tranches · no real-money funding, no investment advice. If a
-        milestone is rejected, the founder can resubmit, supporters can vote to open
-        refunds, or an admin can open refunds.
+        Devnet test-mode sandbox · valueless test SOL only · you keep what you raise,
+        even below the goal · 2% fee on released slices · no real-money funding, no
+        investment advice. If a milestone is rejected, the founder can resubmit,
+        supporters can vote to open refunds, or an admin can open refunds.
       </Notice>
 
       {error ? <Notice>{error}</Notice> : null}
@@ -77,8 +75,7 @@ export default function CampaignsPage() {
 
       {!loading && !error && campaigns.length === 0 ? (
         <div className="rounded-lg border border-zinc-900/[0.12] dark:border-white/10 p-6 text-sm text-zinc-600 dark:text-zinc-400">
-          No Devnet funding campaigns have been opened yet. Founders of approved,
-          on-chain-registered projects can create one from the campaign builder.
+          No campaigns yet. Approved founders can open the first one.
         </div>
       ) : null}
 
@@ -158,7 +155,7 @@ export default function CampaignsPage() {
                 />
               </div>
               <p className="mt-1 text-xs text-zinc-500">
-                {percent}% of target · keep-what-you-raise
+                {percent}% of target · you keep what you raise, even below the goal
               </p>
 
               <ul className="mt-4 space-y-1.5 text-xs">

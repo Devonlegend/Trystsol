@@ -39,6 +39,10 @@ def api_exception_handler(exc, context):
     elif isinstance(detail, list) and detail:
         message = str(detail[0])
 
+    if response.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+        code = "rate_limited"
+        message = "Too many checks in a row. Wait a minute, then try again."
+
     if response.status_code >= 500:
         logger.error(
             "api_error",

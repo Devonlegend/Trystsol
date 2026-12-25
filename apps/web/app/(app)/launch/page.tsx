@@ -163,7 +163,7 @@ export default function LaunchPage() {
       return;
     }
     if (!mintKeypair) {
-      setError("A base mint keypair is not ready yet. Try again in a moment.");
+      setError("Still preparing your token key. Try again in a moment.");
       return;
     }
     await run(async () => {
@@ -256,8 +256,11 @@ export default function LaunchPage() {
   if (!session) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Launch a token</h1>
-        <Notice>Sign in with a wallet to use the launch adapter.</Notice>
+        <h1 className="text-3xl font-semibold tracking-tight">Launch a test token</h1>
+        <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+          Devnet only. You sign. Your keys never reach our server.
+        </p>
+        <Notice>Sign in with a wallet to use the launch tool.</Notice>
         <Link href="/login" className="inline-block underline">
           Go to sign-in
         </Link>
@@ -268,11 +271,9 @@ export default function LaunchPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Launch a token</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Launch a test token</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          Devnet pilot for the provider-neutral launch adapter. The server builds an
-          unsigned Meteora DBC transaction; you sign it in your wallet and with a
-          client-side base mint keypair. No key is sent to the server.
+          Devnet only. You sign. Your keys never reach our server.
         </p>
       </div>
 

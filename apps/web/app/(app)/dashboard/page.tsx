@@ -239,15 +239,15 @@ export default function DashboardPage() {
       setName("");
       setDescription("");
       setWebsite("");
-      setMessage("Project created as a draft. Submit it for admin review next.");
+      setMessage("Draft saved. Next: send it for review.");
     });
   }
 
   if (!session) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
-        <h1 className="text-3xl font-semibold">Dashboard</h1>
-        <Notice>Sign in with a wallet to continue.</Notice>
+        <h1 className="text-3xl font-semibold">Your work starts here</h1>
+        <Notice>Connect your wallet to continue.</Notice>
         <Link href="/login" className="inline-block underline">
           Go to sign-in
         </Link>

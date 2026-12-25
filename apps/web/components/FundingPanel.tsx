@@ -179,7 +179,7 @@ export function FundingPanel({
         { method: "POST", body: "{}" },
       );
       await signAndConfirm(data.intent);
-      setMessage("Tranche released to the founder (2% platform fee applied).");
+      setMessage("Slice released to the founder (2% platform fee applied).");
     });
   }
 
@@ -225,9 +225,9 @@ export function FundingPanel({
         <div>
           <h2 className="text-xl font-semibold">Milestone-gated funding (Devnet sandbox)</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Test SOL only; no real funds. Supporters pledge into an on-chain vault;
-            keep-what-you-raise releases scale from the vault as milestones are Verified
-            and their reviewers approve release.
+            Test SOL only; no real funds. Supporters pledge into an on-chain vault. You
+            keep what you raise, even below the goal; verified milestones release in
+            proportion to what was raised as reviewers approve release.
           </p>
         </div>
         {canManage ? (
@@ -238,10 +238,11 @@ export function FundingPanel({
       </div>
 
       <Notice>
-        Devnet sandbox · valueless test SOL · keep-what-you-raise · 2% platform fee on
-        released tranches · reviewers must approve each release on-chain. If a milestone
-        is rejected the founder can resubmit, supporters can vote (weighted by
-        contribution) to open refunds, or an admin can open refunds. Not investment advice.
+        Devnet sandbox · valueless test SOL · you keep what you raise, even below the
+        goal · 2% platform fee on released slices · reviewers must approve each release
+        on-chain. If a milestone is rejected the founder can resubmit, supporters can
+        vote (weighted by contribution) to open refunds, or an admin can open refunds.
+        Not investment advice.
       </Notice>
 
       {error ? <Notice>{error}</Notice> : null}
@@ -322,7 +323,7 @@ export function FundingPanel({
             <p className="mt-1 text-xs text-zinc-500">
               {percent}% of target · {campaign.contribution_count} supporter wallet(s)
               {remaining > 0 ? ` · ${fmtSol(remaining)} headroom` : " · target reached"} ·
-              keep-what-you-raise
+              you keep what you raise, even below the goal
             </p>
 
             {campaign.launch ? (
@@ -338,7 +339,7 @@ export function FundingPanel({
               <table className="w-full text-left text-sm">
                 <thead className="text-xs uppercase tracking-wide text-zinc-500">
                   <tr>
-                    <th className="py-1 pr-3">Tranche</th>
+                    <th className="py-1 pr-3">Slice</th>
                     <th className="py-1 pr-3">Milestone</th>
                     <th className="py-1 pr-3">Budget</th>
                     <th className="py-1 pr-3">Release approvals</th>
@@ -425,7 +426,7 @@ export function FundingPanel({
                                 disabled={busy || !canSign}
                                 onClick={() => releaseTranche(campaign, index)}
                               >
-                                Release tranche
+                                Release slice
                               </button>
                             ) : null}
                             {canVote ? (

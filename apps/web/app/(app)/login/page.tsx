@@ -13,10 +13,9 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Wallet sign-in</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Prove it’s your wallet</h1>
       <p className="text-zinc-700 dark:text-zinc-300">
-        Signing proves you control the wallet. It does not create a blockchain
-        transaction or cost a fee.
+        Signing costs nothing and moves nothing.
       </p>
 
       <div className="space-y-4 rounded-lg border border-zinc-900/[0.12] dark:border-white/10 bg-zinc-900/[0.04] dark:bg-white/[0.03] p-5">
@@ -43,7 +42,7 @@ export default function LoginPage() {
       <Notice>
         Wallets without the Sign In With Solana feature fall back to connect +
         signMessage with the same domain, nonce and expiry. Hardware and mobile wallets
-        are untested in Phase 0.
+        aren’t tested yet.
       </Notice>
     </div>
   );

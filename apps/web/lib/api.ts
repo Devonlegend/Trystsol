@@ -136,11 +136,16 @@ export async function apiFetch<T>(
     headers.set("content-type", "application/json");
   }
 
-  let response = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw new ApiError("We couldn’t load this. Try again.", 0, "network_error");
+  }
 
   if (response.status === 401 && options.retry !== false && current?.access) {
     if (await refreshSession()) {
@@ -149,9 +154,22 @@ export async function apiFetch<T>(
   }
 
   const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: any = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      if (response.ok) {
+        throw new ApiError("We couldn’t load this. Try again.", response.status, "invalid_response");
+      }
+    }
+  }
   if (!response.ok) {
-    const message = data?.error?.message ?? `Request failed (${response.status}).`;
+    const fallback =
+      response.status === 429
+        ? "Too many checks in a row. Wait a minute, then try again."
+        : `Request failed (${response.status}).`;
+    const message = data?.error?.message ?? fallback;
     throw new ApiError(message, response.status, data?.error?.code ?? "api_error");
   }
   return data as T;

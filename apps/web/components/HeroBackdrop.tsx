@@ -121,15 +121,17 @@ export function HeroBackdrop() {
         <source src="/hero-bg-dark.mp4" type="video/mp4" />
       </video>
 
-      {/* Light-theme readability glow behind the headline + bottom fade */}
+      {/* Light-theme readability scrim behind the headline + bottom fade */}
       <div className="absolute inset-0 dark:hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_48%_30%_at_50%_24%,rgba(247,251,252,0.82),rgba(247,251,252,0.28)_55%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[#f7fbfc]/55" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_42%_at_50%_34%,rgba(247,251,252,0.96),rgba(247,251,252,0.72)_55%,rgba(247,251,252,0.25)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#f7fbfc]" />
       </div>
 
-      {/* Dark-theme headline glow + bottom fade */}
+      {/* Dark-theme readability scrim behind the headline + bottom fade */}
       <div className="absolute inset-0 hidden dark:block">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_48%_30%_at_50%_22%,rgba(9,9,11,0.55),rgba(9,9,11,0.2)_55%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[#09090b]/55" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_42%_at_50%_32%,rgba(9,9,11,0.92),rgba(9,9,11,0.62)_55%,rgba(9,9,11,0.18)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#09090b]" />
       </div>
     </div>

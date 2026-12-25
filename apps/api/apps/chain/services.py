@@ -561,7 +561,7 @@ def _apply_funding_approve_release(intent: SignedIntent, *, signature: str, slot
     internal = intent.payload.get("internal", {})
     tranche = campaign.tranches.select_for_update().get(pk=internal["tranche_id"])
     if tranche.released:
-        raise IntentError("Tranche is already released.", "invalid_state")
+        raise IntentError("Slice is already released.", "invalid_state")
     tranche.release_approvals += 1
     tranche.save(update_fields=["release_approvals", "updated_at"])
     AuditLog.objects.create(
@@ -584,7 +584,7 @@ def _apply_funding_release(intent: SignedIntent, *, signature: str, slot: int) -
     internal = intent.payload.get("internal", {})
     tranche = campaign.tranches.select_for_update().get(pk=internal["tranche_id"])
     if tranche.released:
-        raise IntentError("Tranche is already released.", "invalid_state")
+        raise IntentError("Slice is already released.", "invalid_state")
     unreleased = list(
         campaign.tranches.select_for_update()
         .filter(released=False)

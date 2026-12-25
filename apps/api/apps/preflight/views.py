@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from apps.common.request_ip import client_ip
 from apps.projects.models import ApplicationStatus, Project
 from apps.tokenomics import serializers as tokenomics_serializers
 from apps.tokenomics import services as tokenomics_services
@@ -21,6 +22,9 @@ from .serializers import (
 
 class PreflightThrottle(AnonRateThrottle):
     scope = "preflight"
+
+    def get_ident(self, request):
+        return client_ip(request)
 
 
 class PreflightView(APIView):

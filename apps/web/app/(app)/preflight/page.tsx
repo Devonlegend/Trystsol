@@ -139,14 +139,10 @@ export default function PreflightPage() {
         <p className="text-sm uppercase tracking-widest text-zinc-500">
           Launch pre-flight · Solana
         </p>
-        <h1 className="text-2xl font-semibold">Check before you interact</h1>
+        <h1 className="text-2xl font-semibold">Check before you touch it</h1>
         <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
-          Paste a token mint or wallet address (Devnet or Mainnet) to see sourced
-          facts: authorities, Token-2022 extensions, holder concentration, Mainnet
-          market liquidity, declared labels and tokenomics. Every check shows its
-          source and fetch time. There
-          is no score, ranking or verdict, and TrystSol never signs or submits
-          anything.
+          Paste a mint or wallet. We show facts and where they came from. No score.
+          Nothing gets signed.
         </p>
       </header>
 

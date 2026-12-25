@@ -141,11 +141,11 @@ export default function CampaignsPage() {
       return;
     }
     if (!sumMatches) {
-      setError("Tranche amounts must add up to the campaign goal.");
+      setError("Your slices must add up to your goal.");
       return;
     }
     if (!canSign) {
-      setError("Connect your founder wallet to sign the campaign transaction.");
+      setError("Connect your founder wallet to sign.");
       return;
     }
     setBusy(true);
@@ -184,7 +184,7 @@ export default function CampaignsPage() {
   if (!session) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Funding campaigns</h1>
+        <h1 className="text-2xl font-semibold">Raise against milestones</h1>
         <Notice>Sign in with your founder wallet to create a Devnet sandbox campaign.</Notice>
       </div>
     );
@@ -194,15 +194,16 @@ export default function CampaignsPage() {
     <div className="space-y-6">
       <header className="space-y-2">
         <p className="text-sm uppercase tracking-widest text-zinc-500">Devnet sandbox</p>
-        <h1 className="text-2xl font-semibold">Milestone-gated funding campaigns</h1>
+        <h1 className="text-2xl font-semibold">Raise against milestones</h1>
         <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
-          Pledge-based funding with Devnet test SOL only. Supporters contribute to an
-          on-chain vault; keep-what-you-raise means verified milestones release pro-rata
-          from the vault as their reviewers approve release on-chain (M-of-N multisig). A
-          2% platform fee applies to released tranches. If a milestone is rejected the
-          founder can resubmit, supporters can vote (weighted by contribution) to open
-          refunds, or an admin can open refunds. No real funds are handled.
+          Test SOL only. You’re paid as work is verified. 2% fee on each release.
         </p>
+        <Notice>
+          Devnet test SOL only · you keep what you raise, even below the goal · 2% fee on
+          each release · no real funds. If a milestone is rejected, the founder can
+          resubmit, supporters can vote (weighted by contribution) to open refunds, or an
+          admin can open refunds.
+        </Notice>
       </header>
 
       {error ? <Notice>{error}</Notice> : null}
@@ -246,7 +247,7 @@ export default function CampaignsPage() {
               required
               minLength={2}
               maxLength={200}
-              placeholder="Indexer tranche raise"
+              placeholder="Indexer slice raise"
               className="mt-1 w-full rounded border border-zinc-900/[0.12] dark:border-white/10 bg-transparent px-2 py-1.5 text-sm"
             />
           </label>
@@ -258,7 +259,7 @@ export default function CampaignsPage() {
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               rows={2}
-              placeholder="What the campaign funds and how the milestones map to tranches."
+              placeholder="What the campaign funds and how the milestones map to slices."
               className="mt-1 w-full rounded border border-zinc-900/[0.12] dark:border-white/10 bg-transparent px-2 py-1.5 text-sm"
             />
           </label>
@@ -311,7 +312,7 @@ export default function CampaignsPage() {
 
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-wide text-zinc-500">
-            Milestone tranches (on-chain milestones only)
+            Milestone slices (on-chain milestones only)
           </p>
           {milestones.length === 0 ? (
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -344,7 +345,7 @@ export default function CampaignsPage() {
                 disabled={!(selected[item.id]?.checked ?? false)}
                 value={selected[item.id]?.amount ?? ""}
                 onChange={(event) => updateRow(item.id, { amount: event.target.value })}
-                placeholder="tranche SOL"
+                placeholder="slice SOL"
                 className="w-36 rounded border border-zinc-900/[0.12] dark:border-white/10 bg-transparent px-2 py-1 text-sm disabled:opacity-40"
               />
             </div>
@@ -353,7 +354,7 @@ export default function CampaignsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-900/[0.08] dark:border-white/[0.06] pt-3 text-sm">
           <span>
-            Tranche total:{" "}
+            Slice total:{" "}
             <strong>{(totalLamports / 1_000_000_000).toLocaleString(undefined, { maximumFractionDigits: 4 })} SOL</strong>{" "}
             <span className="text-xs text-zinc-500">
               ({chosen.length} milestone{chosen.length === 1 ? "" : "s"} · goal{" "}

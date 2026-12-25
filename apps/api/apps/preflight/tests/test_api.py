@@ -189,23 +189,127 @@ class PreflightApiTests(TestCase):
         account = {
             "value": {
                 "owner": checks.TOKEN_PROGRAM_ID,
+                "executable": False,
                 "data": {"parsed": {"type": "mint", "info": {}}},
             }
         }
         with patch.object(services.solana_rpc, "call", return_value=account):
-            mint, wallet = services._classify_address(MINT, "mainnet")
-        self.assertEqual((mint, wallet), (MINT, None))
+            kind, mint, wallet = services._classify_address(MINT, "mainnet")
+        self.assertEqual((kind, mint, wallet), ("mint", MINT, None))
 
-    def test_address_param_classifies_a_wallet(self):
+    def test_address_param_classifies_a_token_account(self):
         account = {
             "value": {
-                "owner": "11111111111111111111111111111111",
+                "owner": checks.TOKEN_PROGRAM_ID,
+                "executable": False,
                 "data": {"parsed": {"type": "account", "info": {}}},
             }
         }
         with patch.object(services.solana_rpc, "call", return_value=account):
-            mint, wallet = services._classify_address(WALLET, "mainnet")
-        self.assertEqual((mint, wallet), (None, WALLET))
+            kind, mint, wallet = services._classify_address(WALLET, "mainnet")
+        self.assertEqual((kind, mint, wallet), ("token_account", None, None))
+
+    def test_address_param_classifies_a_program_address(self):
+        account = {
+            "value": {
+                "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+                "executable": True,
+                "data": {},
+            }
+        }
+        with patch.object(services.solana_rpc, "call", return_value=account):
+            kind, mint, wallet = services._classify_address(WALLET, "mainnet")
+        self.assertEqual((kind, mint, wallet), ("program", None, None))
+
+    def test_address_param_classifies_an_empty_address_as_unknown(self):
+        with patch.object(services.solana_rpc, "call", return_value={"value": None}):
+            kind, mint, wallet = services._classify_address(WALLET, "mainnet")
+        self.assertEqual((kind, mint, wallet), ("unknown", None, None))
+
+    def test_address_param_classifies_an_unrecognised_owner_as_unknown(self):
+        account = {
+            "value": {
+                "owner": "Stake11111111111111111111111111111111111111",
+                "executable": False,
+                "data": {},
+            }
+        }
+        with patch.object(services.solana_rpc, "call", return_value=account):
+            kind, mint, wallet = services._classify_address(WALLET, "mainnet")
+        self.assertEqual((kind, mint, wallet), ("unknown", None, None))
+
+    def test_address_param_classifies_a_wallet(self):
+        account = {
+            "value": {
+                "owner": checks.SYSTEM_PROGRAM_ID,
+                "executable": False,
+                "data": {},
+            }
+        }
+        with patch.object(services.solana_rpc, "call", return_value=account):
+            kind, mint, wallet = services._classify_address(WALLET, "mainnet")
+        self.assertEqual((kind, mint, wallet), ("wallet", None, WALLET))
+
+    def test_address_param_reports_a_token_account_without_wallet_checks(self):
+        with patch.object(
+            services,
+            "_classify_address",
+            return_value=("token_account", None, None),
+        ):
+            response = self.client.post(
+                "/api/preflight/",
+                {"chain": "mainnet", "address": WALLET},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body["subject"]["address_kind"], "token_account")
+        self.assertIsNone(body["subject"]["wallet"])
+        address_sections = [item for item in body["sections"] if item["id"] == "address"]
+        self.assertEqual(len(address_sections), 1)
+        self.assertEqual(address_sections[0]["checks"][0]["id"], "address.kind")
+
+    def test_preflight_rate_limit_is_per_visitor_behind_cloudflare(self):
+        from apps.preflight.views import PreflightThrottle
+
+        with patch.object(PreflightThrottle, "THROTTLE_RATES", {"preflight": "1/min"}):
+            cache.clear()
+            first = self.client.post(
+                "/api/preflight/",
+                {"chain": "devnet"},
+                format="json",
+                HTTP_CF_CONNECTING_IP="203.0.113.10",
+            )
+            second = self.client.post(
+                "/api/preflight/",
+                {"chain": "devnet"},
+                format="json",
+                HTTP_CF_CONNECTING_IP="203.0.113.10",
+            )
+            other_visitor = self.client.post(
+                "/api/preflight/",
+                {"chain": "devnet"},
+                format="json",
+                HTTP_CF_CONNECTING_IP="203.0.113.11",
+            )
+        self.assertEqual(first.status_code, 400)
+        self.assertEqual(second.status_code, 429)
+        self.assertEqual(other_visitor.status_code, 400)
+
+    def test_preflight_rate_limit_has_a_friendly_message(self):
+        from apps.preflight.views import PreflightThrottle
+
+        with patch.object(PreflightThrottle, "THROTTLE_RATES", {"preflight": "2/min"}):
+            cache.clear()
+            self.client.post("/api/preflight/", {"chain": "devnet"}, format="json")
+            self.client.post("/api/preflight/", {"chain": "devnet"}, format="json")
+            limited = self.client.post(
+                "/api/preflight/", {"chain": "devnet"}, format="json"
+            )
+        self.assertEqual(limited.status_code, 429)
+        body = limited.json()
+        self.assertEqual(body["error"]["code"], "rate_limited")
+        self.assertIn("Too many checks", body["error"]["message"])
 
     def test_declared_labels_are_included_for_an_approved_project(self):
         founder = User.objects.create_user(role=UserRole.FOUNDER, display_name="Orbit")

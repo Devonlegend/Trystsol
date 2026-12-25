@@ -40,7 +40,7 @@ export default function ExplorePage() {
       .catch((caught) => {
         if (!cancelled) {
           setError(
-            caught instanceof Error ? caught.message : "Could not load projects.",
+            caught instanceof Error ? caught.message : "We couldn’t load this. Try again.",
           );
         }
       })
@@ -68,14 +68,10 @@ export default function ExplorePage() {
       <header className="space-y-3">
         <p className="text-sm uppercase tracking-widest text-zinc-500">Explore</p>
         <h1 className="text-3xl font-semibold tracking-tight">
-          Browse Solana project records
+          See who’s shipping
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          Public records show each project&apos;s reviewed claims, milestone evidence,
-          automated facts and on-chain receipts, plus Devnet test-mode funding
-          campaigns that release tranches only as verified milestones are approved.
-          No wallet or sign-in is needed to read them. There are no scores, rankings
-          or investment advice.
+          Claims, proof and verdicts. No wallet needed.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/preflight" className="btn btn-primary btn-sm">

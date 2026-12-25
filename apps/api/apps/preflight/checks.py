@@ -115,6 +115,43 @@ def unknown_check(
     )
 
 
+def address_kind_check(
+    *,
+    address: str,
+    address_kind: str,
+    chain: str,
+    fetched_at: dt.datetime,
+) -> dict:
+    if address_kind == "token_account":
+        caveat = (
+            "This is a token account, not a wallet or mint. Mint and wallet checks "
+            "were not run."
+        )
+        status = NA
+    elif address_kind == "program":
+        caveat = (
+            "This is an executable Solana program, not a wallet or mint. Mint and "
+            "wallet checks were not run."
+        )
+        status = NA
+    else:
+        caveat = (
+            "This address is empty or its account type could not be identified. It was "
+            "not treated as a wallet or mint."
+        )
+        status = UNKNOWN
+    return check(
+        key="address.kind",
+        label="Address type",
+        status=status,
+        observed={"address": address, "address_kind": address_kind},
+        source=solana_rpc.source_label(chain),
+        source_url=solana_rpc.explorer_url(chain, "address", address),
+        caveat=caveat,
+        fetched_at=fetched_at,
+    )
+
+
 # --- Contract ---------------------------------------------------------------
 
 

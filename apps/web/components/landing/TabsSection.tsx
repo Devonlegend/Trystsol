@@ -56,7 +56,7 @@ const TABS = [
     id: "funding",
     label: "Milestone funding",
     blurb:
-      "Devnet supporters pledge test SOL into a vault; verified milestones release tranches after reviewer approvals.",
+      "Devnet supporters pledge test SOL into a vault; verified milestones release slices after reviewer approvals.",
     icon: Coins,
   },
 ] as const;
@@ -539,7 +539,7 @@ function FundingPanel() {
     {
       title: "Milestone 1: Indexer backfill",
       meta: "Verified · 2/2 reviewer release approvals",
-      source: "tx 4kP2… · tranche released 3.2 SOL · fee 0.064 SOL",
+      source: "tx 4kP2… · slice released 3.2 SOL · fee 0.064 SOL",
       tone: "emerald" as const,
       label: "Released",
     },
@@ -562,7 +562,7 @@ function FundingPanel() {
     <div>
       <PanelHead
         eyebrow="Milestone-gated funding · Devnet test mode"
-        title="Orbit Tools: Indexer tranche raise"
+        title="Orbit Tools: Indexer slice raise"
         right={
           <>
             <StatusPill tone="amber">Test SOL only</StatusPill>
@@ -631,9 +631,9 @@ function FundingPanel() {
 
         <p className="rounded-lg border border-zinc-900/[0.08] dark:border-white/[0.06] bg-zinc-900/[0.025] dark:bg-white/[0.015] px-3 py-2 text-[11px] leading-5 text-zinc-500">
           <LockKeyhole className="mr-1 inline size-3 text-zinc-600 dark:text-zinc-400" aria-hidden />
-          Keep-what-you-raise · 2% fee on released tranches · rejected milestones can be
-          resubmitted, refund-voted by supporters, or opened for refunds by an admin.
-          Test SOL only.
+          You keep what you raise, even below the goal · 2% fee on released slices ·
+          rejected milestones can be resubmitted, refund-voted by supporters, or opened
+          for refunds by an admin. Test SOL only.
         </p>
       </div>
     </div>

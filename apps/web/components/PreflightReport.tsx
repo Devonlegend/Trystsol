@@ -108,6 +108,8 @@ export interface PreflightReport {
   subject: {
     mint: string | null;
     wallet: string | null;
+    address?: string | null;
+    address_kind?: string | null;
     transaction_provided: boolean;
     transaction_bytes: number;
   };
@@ -266,6 +268,19 @@ function isAddress(value: string): boolean {
 function shortAddress(value: string): string {
   if (value.length <= 14) return value;
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
+}
+
+const ADDRESS_KIND_LABELS: Record<string, string> = {
+  mint: "Mint",
+  wallet: "Wallet",
+  token_account: "Token account",
+  program: "Program address",
+  unknown: "Unknown",
+};
+
+function addressKindLabel(kind: string | null | undefined): string {
+  if (!kind) return "Unknown";
+  return ADDRESS_KIND_LABELS[kind] ?? kind.replaceAll("_", " ");
 }
 
 function formatTokenAmount(raw: string, decimals: number): string {
@@ -562,6 +577,16 @@ function describeCheck(check: PreflightCheck, decimals: number): string {
     typeof raw === "string" && isAddress(raw) ? shortAddress(raw) : String(raw ?? "unknown");
 
   switch (check.id) {
+    case "address.kind": {
+      const kind = o.address_kind;
+      if (kind === "token_account") {
+        return "This is a token account, not a wallet or mint.";
+      }
+      if (kind === "program") {
+        return "This is an executable program address, not a wallet or mint.";
+      }
+      return "This address is empty or its account type could not be identified. It was not treated as a wallet or mint.";
+    }
     case "contract.mint_authority":
       return o.mint_authority
         ? `A mint authority is set (${addr(o.mint_authority)}); that wallet can create more supply.`
@@ -758,6 +783,10 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
         </p>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
           <div>
+            <dt className="text-zinc-500">Address type</dt>
+            <dd className="text-xs">{addressKindLabel(report.subject.address_kind)}</dd>
+          </div>
+          <div>
             <dt className="text-zinc-500">Mint</dt>
             <dd className="break-all font-mono text-xs">
               {report.subject.mint ?? "Not provided"}
@@ -844,9 +873,8 @@ export function PreflightReport({ report }: { report: PreflightReport }) {
             ))}
           </div>
           <p className="mt-2 text-zinc-500">
-            This is a list of observed facts, not a score or verdict. “Attention” means
-            the observed value met a review convention; “unknown” means the data could
-            not be established and is not a clean result. Read each caveat and source.
+            Facts, not a verdict. “Attention” means look closer. “Unknown” does not mean
+            clean.
           </p>
         </div>
       </section>

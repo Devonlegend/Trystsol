@@ -7,6 +7,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.request_ip import client_ip
+
 from . import services
 from .models import UserRole
 from .serializers import LogoutRequest, RefreshRequest, VerifySIWSRequest
@@ -18,8 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 def _ip_hash(request) -> str:
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
-    ip = forwarded or request.META.get("REMOTE_ADDR", "")
+    ip = client_ip(request)
     return hashlib.sha256(ip.encode("utf-8")).hexdigest() if ip else ""
 
 

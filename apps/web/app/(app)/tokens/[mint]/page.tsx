@@ -37,7 +37,7 @@ export default function TokenDecisionPage() {
   if (error) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Token decision page</h1>
+        <h1 className="text-2xl font-semibold">What the chain says</h1>
         <Notice>{error}</Notice>
       </div>
     );
@@ -50,7 +50,11 @@ export default function TokenDecisionPage() {
         <p className="text-sm uppercase tracking-widest text-zinc-500">
           Token decision page · automated facts only
         </p>
-        <h1 className="break-all text-2xl font-semibold">{decision.mint}</h1>
+        <h1 className="text-2xl font-semibold">What the chain says</h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Automated facts. No human has reviewed them.
+        </p>
+        <p className="break-all font-mono text-xs text-zinc-500">{decision.mint}</p>
         <a
           href={`https://explorer.solana.com/address/${decision.mint}`}
           target="_blank"

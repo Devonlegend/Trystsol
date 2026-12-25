@@ -234,7 +234,7 @@ export default function PublicProjectPage() {
             <div>
               <h2 className="text-lg font-semibold">Devnet token</h2>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                Confirmed via the Devnet launch adapter. Devnet tokens have no real
+                Confirmed via the Devnet launch tool. Devnet tokens have no real
                 market; inspect the mint on an explorer or run pre-flight.
               </p>
             </div>
@@ -348,7 +348,7 @@ export default function PublicProjectPage() {
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{pulse.notice}</p>
           {pulse.metrics.length === 0 ? (
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              No observations have been collected yet.
+              Nothing seen yet. Check back after the next run.
             </p>
           ) : (
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -396,8 +396,7 @@ export default function PublicProjectPage() {
         <div>
           <h2 className="text-xl font-semibold">Automated facts</h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Read-only data with no human review. Each fact shows its source, fetch
-            time and what it does not tell you.
+            Machine-read, not human-checked. Each fact shows its source, time and limits.
           </p>
         </div>
         <AutomatedFacts sections={automatedSections} />
@@ -412,7 +411,7 @@ export default function PublicProjectPage() {
         </div>
 
         {project.milestones.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">No milestones have been published yet.</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">No milestones yet.</p>
         ) : null}
 
         {project.milestones.map((milestone) => {
@@ -585,9 +584,7 @@ export default function PublicProjectPage() {
           <Notice key={notice}>{notice}</Notice>
         ))}
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Every review outcome links to its on-chain record. Rejections are published the
-          same way as approvals. To dispute a verdict, open an issue in the project’s
-          public tracker; the dispute path will be formalised in Phase 3.
+          Think a verdict is wrong? Dispute it. Rejections are published like approvals.
         </p>
       </section>
     </div>

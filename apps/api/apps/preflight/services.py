@@ -30,6 +30,7 @@ SECTIONS = [
     ("wallets", "Wallets and holders"),
     ("market", "Market liquidity"),
     ("transaction", "Unsigned transaction"),
+    ("address", "Address"),
 ]
 
 NOTICES = [
@@ -182,7 +183,9 @@ def _empty_sections() -> dict[str, list[dict]]:
     return {key: [] for key, _ in SECTIONS}
 
 
-def _collect(*, chain, mint, wallet, transaction, project, now):
+def _collect(
+    *, chain, mint, wallet, transaction, project, now, address=None, address_kind=None
+):
     sections = _empty_sections()
     facts = None
     labels = active_labels(project)
@@ -190,6 +193,16 @@ def _collect(*, chain, mint, wallet, transaction, project, now):
     holders: list[dict] = []
     plan = tokenomics_services.active_plan(project)
     tokenomics_payload = None
+
+    if address and address_kind in ("token_account", "program", "unknown"):
+        sections["address"].append(
+            checks.address_kind_check(
+                address=address,
+                address_kind=address_kind,
+                chain=chain,
+                fetched_at=now,
+            )
+        )
 
     if mint:
         try:
@@ -279,7 +292,9 @@ def _collect(*, chain, mint, wallet, transaction, project, now):
     return sections, label_payloads, tokenomics_payload
 
 
-def _cache_key(*, chain, mint, wallet, transaction, project, labels, plan) -> str:
+def _cache_key(
+    *, chain, mint, wallet, transaction, project, labels, plan, address=None, address_kind=None
+) -> str:
     fingerprint = [
         {
             "id": str(label.id),
@@ -307,6 +322,8 @@ def _cache_key(*, chain, mint, wallet, transaction, project, labels, plan) -> st
             "chain": chain,
             "mint": mint,
             "wallet": wallet,
+            "address": address,
+            "address_kind": address_kind,
             "transaction": transaction,
             "project": str(project.id) if project else None,
             "labels": fingerprint,
@@ -325,11 +342,13 @@ def _status_counts(items: list[dict]) -> dict[str, int]:
     return counts
 
 
-def _classify_address(address: str, chain: str) -> tuple[str | None, str | None]:
-    """Return (mint, wallet) for a single pasted address.
+def _classify_address(
+    address: str, chain: str
+) -> tuple[str, str | None, str | None]:
+    """Return (kind, mint, wallet) for a single pasted address.
 
-    A parsed SPL/Token-2022 mint is treated as a mint; anything else (including an
-    empty wallet account) is treated as a wallet.
+    Mints, token accounts, executable program addresses, wallets and unknown/empty
+    accounts are kept separate so non-wallets are never run through wallet checks.
     """
     try:
         result = solana_rpc.call(
@@ -341,17 +360,22 @@ def _classify_address(address: str, chain: str) -> tuple[str | None, str | None]
         raise PreflightError(str(exc)) from exc
     value = result.get("value") if isinstance(result, dict) else None
     if not isinstance(value, dict):
-        return None, address
+        return "unknown", None, None
+    if value.get("executable") is True:
+        return "program", None, None
     owner = value.get("owner")
     data = value.get("data")
     parsed = data.get("parsed") if isinstance(data, dict) else None
-    if (
-        owner in (rpc_facts.TOKEN_PROGRAM_ID, rpc_facts.TOKEN_2022_PROGRAM_ID)
-        and isinstance(parsed, dict)
-        and parsed.get("type") == "mint"
-    ):
-        return address, None
-    return None, address
+    parsed_type = parsed.get("type") if isinstance(parsed, dict) else None
+    if owner in (rpc_facts.TOKEN_PROGRAM_ID, rpc_facts.TOKEN_2022_PROGRAM_ID):
+        if parsed_type == "mint":
+            return "mint", address, None
+        if parsed_type == "account":
+            return "token_account", None, None
+        return "unknown", None, None
+    if owner == checks.SYSTEM_PROGRAM_ID:
+        return "wallet", None, address
+    return "unknown", None, None
 
 
 def build_report(
@@ -371,9 +395,18 @@ def build_report(
     plan = tokenomics_services.active_plan(project)
     if not mint and plan is not None:
         mint = plan.mint
+    address_kind: str | None = None
     if address and not mint and not wallet:
-        mint, wallet = _classify_address(address, chain)
-    if not any((mint, wallet, transaction)):
+        address_kind, mint, wallet = _classify_address(address, chain)
+    elif mint:
+        address_kind = "mint"
+    elif wallet:
+        address_kind = "wallet"
+    if not any((mint, wallet, transaction)) and address_kind not in (
+        "token_account",
+        "program",
+        "unknown",
+    ):
         raise PreflightError("Provide a mint, a wallet or a transaction.")
 
     now = timezone.now()
@@ -386,6 +419,8 @@ def build_report(
         project=project,
         labels=labels,
         plan=plan,
+        address=address,
+        address_kind=address_kind,
     )
     cached = cache.get(cache_key)
     if cached:
@@ -398,6 +433,8 @@ def build_report(
             transaction=transaction,
             project=project,
             now=now,
+            address=address,
+            address_kind=address_kind,
         )
         cache.set(
             cache_key,
@@ -412,6 +449,8 @@ def build_report(
         "subject": {
             "mint": mint,
             "wallet": wallet,
+            "address": address,
+            "address_kind": address_kind,
             "transaction_provided": bool(transaction),
             "transaction_bytes": len(transaction) if transaction else 0,
         },

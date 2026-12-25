@@ -68,7 +68,7 @@ export default function BuilderPassportPage() {
   if (error) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Builder Passport</h1>
+        <h1 className="text-2xl font-semibold">What this builder shipped</h1>
         <Notice>{error}</Notice>
       </div>
     );
@@ -81,10 +81,13 @@ export default function BuilderPassportPage() {
         <p className="text-sm uppercase tracking-widest text-zinc-500">
           Builder Passport
         </p>
-        <h1 className="text-3xl font-semibold">{passport.builder.display_name}</h1>
+        <h1 className="text-3xl font-semibold">What this builder shipped</h1>
         <p className="text-zinc-700 dark:text-zinc-300">
-          {passport.verified_milestones} verified milestone(s) across{" "}
-          {passport.projects_with_verified_milestones} project(s)
+          Verified milestones only. No score.
+        </p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {passport.builder.display_name} · {passport.verified_milestones} verified
+          milestone(s) across {passport.projects_with_verified_milestones} project(s)
           {passport.proven_repositories > 0
             ? ` · ${passport.proven_repositories} proven repository(ies)`
             : ""}
