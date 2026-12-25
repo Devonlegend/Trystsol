@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   PreflightReport as ReportView,
@@ -15,46 +15,46 @@ type Chain = "devnet" | "mainnet";
 export default function PreflightPage() {
   const [chain, setChain] = useState<Chain>("devnet");
   const [mode, setMode] = useState<AddressMode>("mint");
+  const [autoSubject, setAutoSubject] = useState(false);
   const [address, setAddress] = useState("");
   const [project, setProject] = useState("");
   const [transaction, setTransaction] = useState("");
   const [report, setReport] = useState<PreflightReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const autoRan = useRef(false);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedChain = params.get("chain");
-    if (requestedChain === "mainnet" || requestedChain === "devnet") {
-      setChain(requestedChain);
-    }
-    const mint = params.get("mint") ?? "";
-    const wallet = params.get("wallet") ?? "";
-    const projectParam = params.get("project") ?? "";
-    if (mint) {
-      setMode("mint");
-      setAddress(mint);
-    } else if (wallet) {
-      setMode("wallet");
-      setAddress(wallet);
-    }
-    if (projectParam) setProject(projectParam);
-  }, []);
-
-  async function run(event: React.FormEvent) {
-    event.preventDefault();
+  async function submitPreflight({
+    chain: runChain,
+    mode: runMode,
+    address: runAddress,
+    auto,
+    project: runProject,
+    transaction: runTransaction,
+  }: {
+    chain: Chain;
+    mode: AddressMode;
+    address: string;
+    auto: boolean;
+    project: string;
+    transaction: string;
+  }) {
     setError(null);
-    const trimmed = address.trim();
-    if (!trimmed && !transaction.trim()) {
+    const trimmed = runAddress.trim();
+    const trimmedTransaction = runTransaction.trim();
+    if (!trimmed && !trimmedTransaction) {
       setError("Paste a Solana mint or wallet address (or an unsigned transaction).");
       return;
     }
     setLoading(true);
     try {
-      const body: Record<string, string> = { chain };
-      if (trimmed) body[mode] = trimmed;
-      if (project.trim()) body.project = project.trim();
-      if (transaction.trim()) body.transaction = transaction.trim();
+      const body: Record<string, string> = { chain: runChain };
+      if (trimmed) {
+        if (auto) body.address = trimmed;
+        else body[runMode] = trimmed;
+      }
+      if (runProject.trim()) body.project = runProject.trim();
+      if (trimmedTransaction) body.transaction = trimmedTransaction;
       const result = await apiFetch<PreflightReport>("/api/preflight/", {
         method: "POST",
         body: JSON.stringify(body),
@@ -66,6 +66,71 @@ export default function PreflightPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedChain = params.get("chain");
+    const runChain: Chain =
+      requestedChain === "mainnet" || requestedChain === "devnet"
+        ? requestedChain
+        : "devnet";
+    setChain(runChain);
+
+    const addressParam = params.get("address") ?? "";
+    const mint = params.get("mint") ?? "";
+    const wallet = params.get("wallet") ?? "";
+    const projectParam = params.get("project") ?? "";
+    const transactionParam = params.get("transaction") ?? "";
+
+    let runAddress = "";
+    let runMode: AddressMode = "mint";
+    let runAuto = false;
+    if (addressParam) {
+      setAutoSubject(true);
+      runAddress = addressParam;
+      runAuto = true;
+    } else if (mint) {
+      setMode("mint");
+      runMode = "mint";
+      runAddress = mint;
+    } else if (wallet) {
+      setMode("wallet");
+      runMode = "wallet";
+      runAddress = wallet;
+    }
+    if (runAddress) setAddress(runAddress);
+    if (projectParam) setProject(projectParam);
+    if (transactionParam) setTransaction(transactionParam);
+
+    if (
+      !autoRan.current &&
+      (runAddress || projectParam || transactionParam)
+    ) {
+      autoRan.current = true;
+      void submitPreflight({
+        chain: runChain,
+        mode: runMode,
+        address: runAddress,
+        auto: runAuto,
+        project: projectParam,
+        transaction: transactionParam,
+      });
+    }
+    // Run once on mount from URL parameters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function run(event: React.FormEvent) {
+    event.preventDefault();
+    await submitPreflight({
+      chain,
+      mode,
+      address,
+      auto: autoSubject,
+      project,
+      transaction,
+    });
   }
 
   return (
@@ -111,9 +176,12 @@ export default function PreflightPage() {
               <button
                 key={value}
                 type="button"
-                onClick={() => setMode(value)}
+                onClick={() => {
+                  setMode(value);
+                  setAutoSubject(false);
+                }}
                 className={`rounded px-3 py-1 font-medium transition ${
-                  mode === value
+                  !autoSubject && mode === value
                     ? "bg-cyan-500/15 text-cyan-900 dark:text-cyan-100"
                     : "text-zinc-600 dark:text-zinc-400"
                 }`}
@@ -126,15 +194,21 @@ export default function PreflightPage() {
 
         <label className="block text-sm">
           <span className="font-medium">
-            {mode === "mint" ? "Token mint address" : "Wallet address"}
+            {autoSubject
+              ? "Mint or wallet address"
+              : mode === "mint"
+                ? "Token mint address"
+                : "Wallet address"}
           </span>
           <input
             value={address}
             onChange={(event) => setAddress(event.target.value)}
             placeholder={
-              mode === "mint"
-                ? `Paste a ${chain === "mainnet" ? "Mainnet" : "Devnet"} mint address`
-                : `Paste a ${chain === "mainnet" ? "Mainnet" : "Devnet"} wallet address`
+              autoSubject
+                ? `Paste a ${chain === "mainnet" ? "Mainnet" : "Devnet"} mint or wallet address`
+                : mode === "mint"
+                  ? `Paste a ${chain === "mainnet" ? "Mainnet" : "Devnet"} mint address`
+                  : `Paste a ${chain === "mainnet" ? "Mainnet" : "Devnet"} wallet address`
             }
             className="mt-1 w-full rounded border border-zinc-900/[0.12] dark:border-white/10 px-3 py-3 font-mono text-sm"
           />

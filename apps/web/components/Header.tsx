@@ -14,9 +14,8 @@ const MARKETING_LINKS = [
   { href: "/explore", label: "Explore" },
   { href: "/campaigns", label: "Funding" },
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#inspect", label: "What you can inspect" },
-  { href: "/#roles", label: "Who it's for" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/preflight", label: "Check a token" },
 ];
 
 const APP_LINKS = [

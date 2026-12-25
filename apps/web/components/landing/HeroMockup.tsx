@@ -126,7 +126,7 @@ export function HeroMockup() {
       </div>
 
       <div className="relative rounded-2xl border border-cyan-700/[0.25] dark:border-cyan-300/10 bg-gradient-to-b from-cyan-300/[0.14] to-blue-500/[0.01] p-1.5 shadow-[0_50px_140px_-40px_rgba(0,0,0,0.9)] sm:p-2">
-        <WindowFrame title="trystsol.app/projects/orbit-tools" className="rounded-[10px]">
+        <WindowFrame title="trystsol.xyz/projects/orbit-tools" className="rounded-[10px]">
           <div className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr]">
             <div className="min-w-0 p-4 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">

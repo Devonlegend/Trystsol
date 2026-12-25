@@ -325,11 +325,41 @@ def _status_counts(items: list[dict]) -> dict[str, int]:
     return counts
 
 
+def _classify_address(address: str, chain: str) -> tuple[str | None, str | None]:
+    """Return (mint, wallet) for a single pasted address.
+
+    A parsed SPL/Token-2022 mint is treated as a mint; anything else (including an
+    empty wallet account) is treated as a wallet.
+    """
+    try:
+        result = solana_rpc.call(
+            chain,
+            "getAccountInfo",
+            [address, {"encoding": "jsonParsed", "commitment": "confirmed"}],
+        )
+    except solana_rpc.SolanaRpcError as exc:
+        raise PreflightError(str(exc)) from exc
+    value = result.get("value") if isinstance(result, dict) else None
+    if not isinstance(value, dict):
+        return None, address
+    owner = value.get("owner")
+    data = value.get("data")
+    parsed = data.get("parsed") if isinstance(data, dict) else None
+    if (
+        owner in (rpc_facts.TOKEN_PROGRAM_ID, rpc_facts.TOKEN_2022_PROGRAM_ID)
+        and isinstance(parsed, dict)
+        and parsed.get("type") == "mint"
+    ):
+        return address, None
+    return None, address
+
+
 def build_report(
     *,
     chain: str = "devnet",
     mint: str | None = None,
     wallet: str | None = None,
+    address: str | None = None,
     transaction: str | None = None,
     project=None,
 ) -> dict:
@@ -341,6 +371,8 @@ def build_report(
     plan = tokenomics_services.active_plan(project)
     if not mint and plan is not None:
         mint = plan.mint
+    if address and not mint and not wallet:
+        mint, wallet = _classify_address(address, chain)
     if not any((mint, wallet, transaction)):
         raise PreflightError("Provide a mint, a wallet or a transaction.")
 

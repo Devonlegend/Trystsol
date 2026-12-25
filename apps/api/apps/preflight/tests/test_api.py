@@ -185,6 +185,28 @@ class PreflightApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["subject"]["mint"], MINT)
 
+    def test_address_param_classifies_a_parsed_mint(self):
+        account = {
+            "value": {
+                "owner": checks.TOKEN_PROGRAM_ID,
+                "data": {"parsed": {"type": "mint", "info": {}}},
+            }
+        }
+        with patch.object(services.solana_rpc, "call", return_value=account):
+            mint, wallet = services._classify_address(MINT, "mainnet")
+        self.assertEqual((mint, wallet), (MINT, None))
+
+    def test_address_param_classifies_a_wallet(self):
+        account = {
+            "value": {
+                "owner": "11111111111111111111111111111111",
+                "data": {"parsed": {"type": "account", "info": {}}},
+            }
+        }
+        with patch.object(services.solana_rpc, "call", return_value=account):
+            mint, wallet = services._classify_address(WALLET, "mainnet")
+        self.assertEqual((mint, wallet), (None, WALLET))
+
     def test_declared_labels_are_included_for_an_approved_project(self):
         founder = User.objects.create_user(role=UserRole.FOUNDER, display_name="Orbit")
         project = Project.objects.create(

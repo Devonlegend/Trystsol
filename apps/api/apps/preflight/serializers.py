@@ -11,6 +11,9 @@ class PreflightRequestSerializer(serializers.Serializer):
     wallet = serializers.RegexField(
         BASE58_ADDRESS_RE, required=False, max_length=44
     )
+    address = serializers.RegexField(
+        BASE58_ADDRESS_RE, required=False, max_length=44
+    )
     transaction = serializers.CharField(
         required=False, max_length=4096, trim_whitespace=True
     )
@@ -18,7 +21,8 @@ class PreflightRequestSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         if not any(
-            attrs.get(field) for field in ("mint", "wallet", "transaction", "project")
+            attrs.get(field)
+            for field in ("mint", "wallet", "address", "transaction", "project")
         ):
             raise serializers.ValidationError(
                 "Provide a mint, a wallet, a transaction or a project."

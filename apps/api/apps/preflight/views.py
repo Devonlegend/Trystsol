@@ -50,6 +50,7 @@ class PreflightView(APIView):
                 chain=data.get("chain", "devnet"),
                 mint=data.get("mint"),
                 wallet=data.get("wallet"),
+                address=data.get("address"),
                 transaction=data.get("transaction"),
                 project=project,
             )

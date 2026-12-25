@@ -24,8 +24,8 @@ const RECORD_LINKS = [
     external: false,
   },
   {
-    href: "/#inspect",
-    label: "Builder Passport",
+    href: "/preflight",
+    label: "Check a token or wallet",
     external: false,
   },
   {
@@ -37,7 +37,7 @@ const RECORD_LINKS = [
 
 const PRINCIPLE_LINKS = [
   { href: "/#how-it-works", label: "How verification works" },
-  { href: "/#inspect", label: "What is recorded" },
+  { href: "/#product", label: "What the record shows" },
   { href: "/#faq", label: "Limits and disclaimers" },
 ];
 

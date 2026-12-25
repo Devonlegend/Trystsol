@@ -728,7 +728,7 @@ export function TabsSection() {
             aria-labelledby={`tab-${active}`}
             className="min-w-0 flex-1 rounded-xl border border-cyan-700/[0.25] dark:border-cyan-300/10 bg-cyan-400/[0.015] p-1.5 sm:p-2"
           >
-            <WindowFrame title={`trystsol.app/${active}`} className="rounded-lg">
+            <WindowFrame title={`trystsol.xyz/${active}`} className="rounded-lg">
               <div className="min-h-[430px]">{PANELS[active]}</div>
             </WindowFrame>
           </div>
